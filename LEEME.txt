@@ -1,5 +1,21 @@
-TablonK Advance v4.1.0
+TablonK Advance v4.2.0
 ======================
+
+NOVEDADES DE LA 4.2 (rediseño)
+- Cuatro temas: Claro, Terracota, Crepúsculo (intermedio) y Oscuro, con
+  tonos cálidos. Se eligen con el botón de paleta de la barra de pestañas
+  (cada tema se ve en miniatura) o en Configuración.
+- Iconos propios bicolor: trazo y relleno suave con el color de acento de
+  cada tema (ver Iconos_temas.png).
+- Botones redondeados (pastilla o círculo) en toda la aplicación, también
+  en las pestañas y en la pizarra.
+- Textos más grandes y legibles en menús, botones, tablas y calendario.
+- Ventanas emergentes (nuevo evento, confirmaciones, tipos, columnas,
+  configuración...) sin barra de título ni X: se cierran con Cancelar,
+  Guardar o Esc. Aparecen con un fundido suave, algo de transparencia,
+  esquinas redondeadas (Windows 11) y la ventana principal se oscurece
+  detrás. Se pueden mover arrastrando cualquier zona vacía; la ficha del
+  evento se puede agrandar desde la esquina inferior derecha.
 
 NOVEDADES DE LA 4.1
 - Calendario: un clic en un evento abre la pestaña Eventos con ese evento
@@ -82,7 +98,7 @@ PUBLICAR UNA VERSION EN GITHUB (KotoconK/tablonk)
    con TablonKAdvance.exe y TablonKAdvance-src.zip. Tarda unos minutos.
 5. Las copias instaladas veran "v4.0.1" en Configuracion > Actualizaciones
    y podran descargarla e instalarla.
-Para publicar esta version usa la etiqueta v4.1.0 (la version actual).
+Para publicar esta version usa la etiqueta v4.2.0 (la version actual).
 Si el repositorio es privado, la app no podra consultar las releases:
 debe ser publico.
 

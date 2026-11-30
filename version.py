@@ -1,7 +1,7 @@
 """Identidad de la aplicacion y origen de las actualizaciones."""
 
 APP_NAME = "TablonK Advance"
-APP_VERSION = "4.1.0"
+APP_VERSION = "4.2.0"
 APP_ID = "TablonK.Advance"
 
 # Repositorio de GitHub donde se publican las releases (propietario/repo).

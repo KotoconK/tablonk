@@ -47,6 +47,7 @@ from events_store import EventStore
 from events_view import EventsView
 from icons import get_icon
 from settings_view import SettingsDialog, check_in_background, load_settings, save_settings
+from themes import PALETTES, THEME_ORDER, valid as valid_theme
 from version import APP_ID, APP_NAME, APP_VERSION
 from whiteboard import Whiteboard
 
@@ -86,38 +87,7 @@ NOTE_COLORS = [
     "#CE93D8",  # morado
 ]
 
-PALETTES = {
-    "light": {
-        "app_bg": "#eef0f2",
-        "titlebar_bg": "#dfe3e7",
-        "toolbar_bg": "#e9ebee",
-        "board_bg": "#e4e7ea",
-        "text": "#20242a",
-        "muted_text": "#5b6470",
-        "button_bg": "#ffffff",
-        "button_hover": "#dbe4f4",
-        "accent": "#3d7bd9",
-        "border": "#c7ccd1",
-        "close_hover": "#e81123",
-        "danger": "#c0392b",
-    },
-    "dark": {
-        # Tema oscuro suave / grafito: menos contraste para que el texto
-        # no se perciba tan duro sobre fondos casi negros.
-        "app_bg": "#25282d",
-        "titlebar_bg": "#2e3238",
-        "toolbar_bg": "#30353b",
-        "board_bg": "#202328",
-        "text": "#d6d9dd",
-        "muted_text": "#949ca6",
-        "button_bg": "#3a3f46",
-        "button_hover": "#464c54",
-        "accent": "#7aa2d6",
-        "border": "#444a53",
-        "close_hover": "#e05260",
-        "danger": "#e0707b",
-    },
-}
+# Las paletas de los 4 temas viven en themes.py
 
 DEMO_TEXT = (
     "Hola, holita!\n"
@@ -216,7 +186,7 @@ class PostIt(tk.Frame):
 
         self.delete_btn = tk.Button(
             self.header, text="", bd=0, relief="flat", highlightthickness=0,
-            font=("Segoe UI", 9), cursor="hand2", command=self._on_delete,
+            font=("Segoe UI", 10), cursor="hand2", command=self._on_delete,
         )
         self.delete_btn.pack(side="right", padx=2)
 
@@ -247,7 +217,7 @@ class PostIt(tk.Frame):
             self.text_widget.bind("<FocusOut>", lambda e: self.app.schedule_save())
             self.text_widget.bind("<Button-3>", self._on_note_right_click)
 
-        self.grip = tk.Label(self, text="", cursor=RESIZE_CURSOR, font=("Segoe UI", 8), bd=0)
+        self.grip = tk.Label(self, text="", cursor=RESIZE_CURSOR, font=("Segoe UI", 9), bd=0)
         self.grip.place(relx=1.0, rely=1.0, anchor="se", width=GRIP_SIZE, height=GRIP_SIZE)
         self.grip.lift()
 
@@ -579,7 +549,7 @@ class StickyBoardApp(tk.Tk):
         self.active_config_path = self._resolve_startup_project_path()
         initial_data = self._load_board(self.active_config_path)
 
-        self.theme = initial_data.get("theme", "light")
+        self.theme = valid_theme(initial_data.get("theme", "light"))
         self.toolbar_collapsed = initial_data.get("toolbar_collapsed", False)
         self.active_tab = "notes"
 
@@ -722,7 +692,7 @@ class StickyBoardApp(tk.Tk):
                                               bg=p["titlebar_bg"], padx=0)
             self.title_icon_label.pack(side="left", padx=(9, 4))
         self.title_lbl = tk.Label(bar, text=APP_NAME, bg=p["titlebar_bg"],
-                                   fg=p["text"], font=("Segoe UI", 10, "bold"), padx=4)
+                                   fg=p["text"], font=("Segoe UI", 11, "bold"), padx=4)
         self.title_lbl.pack(side="left")
 
         for w in (bar, self.title_lbl, self.title_icon_label):
@@ -786,17 +756,16 @@ class StickyBoardApp(tk.Tk):
     def _build_tabs(self):
         """Pestañas de trabajo y selector UNICO de proyecto, siempre visible."""
         p = self.palette()
-        strip = tk.Frame(self, height=42, bg=p["toolbar_bg"])
+        strip = tk.Frame(self, height=50, bg=p["toolbar_bg"])
         strip.pack(side="top", fill="x")
         strip.pack_propagate(False)
         self.tabs_frame = strip
         self.tab_buttons = {}
         for i, (key, label, icon) in enumerate(self.TABS):
-            btn = tk.Button(strip, text=" " + label, relief="flat", bd=0, padx=11, pady=2,
-                            font=("Segoe UI", 10, "bold"), cursor="hand2", compound="left",
-                            highlightthickness=0, command=lambda k=key: self.show_tab(k))
-            btn.pack(side="left", padx=((10 if i == 0 else 2), 2), pady=6)
-            btn._icon = icon
+            btn = ui.FlatButton(strip, self, text=label, icon=icon, kind="ghost",
+                                font=("Segoe UI", 11, "bold"), padx=14, pady=5, icon_size=18,
+                                command=lambda k=key: self.show_tab(k))
+            btn.pack(side="left", padx=((12 if i == 0 else 2), 2), pady=6)
             self.tab_buttons[key] = btn
         self.notes_tab_btn = self.tab_buttons["notes"]
         self.whiteboard_tab_btn = self.tab_buttons["pizarra"]
@@ -805,13 +774,12 @@ class StickyBoardApp(tk.Tk):
                                           padx=5, pady=3, tooltip="Configuración y actualizaciones",
                                           command=self.open_settings)
         self.settings_btn.pack(side="right", padx=(2, 8), pady=6)
-        self.theme_btn = ui.FlatButton(strip, self, icon=("moon" if self.theme == "light" else "sun"),
-                                       kind="ghost", padx=5, pady=3,
-                                       tooltip="Cambiar entre tema claro y oscuro",
-                                       command=self.toggle_theme)
+        self.theme_btn = ui.FlatButton(strip, self, icon="palette", kind="ghost", padx=5, pady=3,
+                                       icon_size=18, tooltip="Tema: Claro, Terracota, "
+                                       "Crepúsculo u Oscuro", command=self.open_theme_picker)
         self.theme_btn.pack(side="right", padx=2, pady=6)
         self.update_badge = ui.FlatButton(strip, self, text="", icon="download", kind="accent",
-                                          padx=8, pady=2, font=("Segoe UI", 8, "bold"),
+                                          padx=8, pady=2, font=("Segoe UI", 9, "bold"),
                                           command=lambda: self.open_settings(auto_check=True))
         self.delete_project_btn = ui.FlatButton(
             strip, self, icon="trash", kind="ghost", padx=5, pady=3,
@@ -823,20 +791,14 @@ class StickyBoardApp(tk.Tk):
         self.project_cb.pack(side="right", padx=(0, 5), pady=6)
         self.project_cb.bind("<<ComboboxSelected>>", self._on_project_selected)
         self.project_lbl = tk.Label(strip, text="Proyecto", bg=p["toolbar_bg"],
-                                     fg=p["muted_text"], font=("Segoe UI", 9))
+                                     fg=p["muted_text"], font=("Segoe UI", 10))
         self.project_lbl.pack(side="right", padx=(5, 5))
         self._refresh_project_dropdown()
         self._style_tabs()
 
     def _style_tabs(self):
-        p = self.palette()
         for tab, btn in self.tab_buttons.items():
-            active = self.active_tab == tab
-            fg = "#FFFFFF" if active else p["text"]
-            img = get_icon(self, btn._icon, fg, 16)
-            btn.configure(bg=p["accent"] if active else p["button_bg"], fg=fg,
-                          activebackground=p["accent"] if active else p["button_hover"],
-                          activeforeground=fg, image=img or "")
+            btn.set_selected(self.active_tab == tab)
 
     def show_tab(self, tab, save=True):
         keys = [k for k, _, _ in self.TABS]
@@ -920,16 +882,15 @@ class StickyBoardApp(tk.Tk):
         self.toolbar_theme_widgets = []
         self.toolbar_separators = []
 
-        self.add_btn = tk.Button(bar, text=" Nota", bd=0, relief="flat", compound="left",
-                                  bg=p["button_bg"], fg=p["text"], padx=8,
-                                  font=("Segoe UI", 9, "bold"), cursor="hand2",
-                                  command=lambda: self.add_note())
-        self.add_btn.pack(side="left", padx=(8, 4), pady=8)
+        self.add_btn = ui.FlatButton(bar, self, text="Nota", icon="notes", kind="accent",
+                                     font=("Segoe UI", 11, "bold"), padx=12, pady=4,
+                                     tooltip="Nueva nota", command=lambda: self.add_note())
+        self.add_btn.pack(side="left", padx=(10, 4), pady=8)
 
-        self.add_task_btn = tk.Button(bar, text=" Tarea", bd=0, relief="flat", compound="left",
-                                       bg=p["button_bg"], fg=p["text"], padx=8,
-                                       font=("Segoe UI", 9, "bold"), cursor="hand2",
-                                       command=lambda: self.add_note(is_task=True))
+        self.add_task_btn = ui.FlatButton(bar, self, text="Tarea", icon="task",
+                                          font=("Segoe UI", 11, "bold"), padx=12, pady=4,
+                                          tooltip="Nueva lista de tareas",
+                                          command=lambda: self.add_note(is_task=True))
         self.add_task_btn.pack(side="left", padx=(0, 10), pady=8)
 
         sep1 = tk.Frame(bar, width=1, bg=p["border"])
@@ -955,7 +916,7 @@ class StickyBoardApp(tk.Tk):
         self.toolbar_separators.append(sep2)
 
         lbl_font = tk.Label(bar, text="Letra:", bg=p["toolbar_bg"], fg=p["text"],
-                             font=("Segoe UI", 9))
+                             font=("Segoe UI", 10))
         lbl_font.pack(side="left", padx=(6, 2))
         self.toolbar_theme_widgets.append(lbl_font)
 
@@ -1035,7 +996,7 @@ class StickyBoardApp(tk.Tk):
     def _build_window_grip(self):
         p = self.palette()
         grip = tk.Label(self, text="", bg=p["toolbar_bg"], fg=p["text"], bd=0,
-                         cursor=RESIZE_CURSOR, font=("Segoe UI", 9),
+                         cursor=RESIZE_CURSOR, font=("Segoe UI", 10),
                          image=get_icon(self, "grip", p["muted_text"], 14, 2.0) or "")
         grip.place(relx=1.0, rely=1.0, anchor="se", width=16, height=16)
         grip.lift()
@@ -1431,11 +1392,21 @@ class StickyBoardApp(tk.Tk):
         if color:
             self.set_active_color(color)
 
-    def toggle_theme(self):
-        self.theme = "dark" if self.theme == "light" else "light"
-        self.theme_btn.set_icon("moon" if self.theme == "light" else "sun")
+    def set_theme(self, theme):
+        theme = valid_theme(theme)
+        if theme == self.theme:
+            return
+        self.theme = theme
         self.apply_theme_to_all()
         self.schedule_save()
+
+    def toggle_theme(self):
+        """Pasa al siguiente tema (Claro > Terracota > Crepusculo > Oscuro)."""
+        i = THEME_ORDER.index(self.theme) if self.theme in THEME_ORDER else 0
+        self.set_theme(THEME_ORDER[(i + 1) % len(THEME_ORDER)])
+
+    def open_theme_picker(self):
+        ui.ThemePopup(self, self.theme_btn).open()
 
     def _set_toolbar_collapsed(self, collapsed):
         self.toolbar_collapsed = bool(collapsed)
@@ -1473,10 +1444,6 @@ class StickyBoardApp(tk.Tk):
             w.configure(bg=p["toolbar_bg"], fg=p["text"])
         for s in self.toolbar_separators:
             s.configure(bg=p["border"])
-        self.add_btn.configure(bg=p["button_bg"], fg=p["text"],
-                               image=get_icon(self, "plus", p["text"], 14) or "")
-        self.add_task_btn.configure(bg=p["button_bg"], fg=p["text"],
-                                    image=get_icon(self, "task", p["text"], 14) or "")
         for chk in (self.chk_bold, self.chk_italic, self.chk_underline, self.chk_strike):
             chk.configure(bg=p["toolbar_bg"], fg=p["text"], activebackground=p["toolbar_bg"])
         self.more_color_btn.configure(bg=p["button_bg"], activebackground=p["button_hover"])
@@ -1497,6 +1464,7 @@ class StickyBoardApp(tk.Tk):
         self.whiteboard.update_theme()
         self.calendar_view.update_theme()
         self.events_view.update_theme()
+        ui.refresh_buttons(self)
 
     # ---------------- proyectos (multiples config.json) ----------------
     def _load_projects_registry(self):
@@ -1557,8 +1525,7 @@ class StickyBoardApp(tk.Tk):
         self.col_widths = {int(k): v for k, v in grid_cfg.get("col_widths", {}).items()}
         self.row_heights = {int(k): v for k, v in grid_cfg.get("row_heights", {}).items()}
 
-        self.theme = data.get("theme", "light")
-        self.theme_btn.set_icon("moon" if self.theme == "light" else "sun")
+        self.theme = valid_theme(data.get("theme", "light"))
 
         for nd in data.get("notes", []):
             row = nd.get("row", 0)

@@ -57,7 +57,7 @@ class CanvasTip:
         except tk.TclError:
             pass
         tk.Label(tip, text=text, bg="#273443", fg="white", justify="left", padx=8, pady=5,
-                 font=(UI_FONT, 9)).pack()
+                 font=(UI_FONT, 10)).pack()
         tip.geometry(f"+{x_root + 14}+{y_root + 12}")
         self.win = tip
 
@@ -83,12 +83,12 @@ class CalendarView(tk.Frame):
         self._draw_job = None
         self._buttons = []
         self._scrolled_to_morning = False
-        self.f_small = tkfont.Font(family=UI_FONT, size=8)
-        self.f_norm = tkfont.Font(family=UI_FONT, size=9)
-        self.f_bold = tkfont.Font(family=UI_FONT, size=9, weight="bold")
-        self.f_day = tkfont.Font(family=UI_FONT, size=10)
-        self.f_day_b = tkfont.Font(family=UI_FONT, size=10, weight="bold")
-        self.f_big = tkfont.Font(family=UI_FONT, size=16, weight="bold")
+        self.f_small = tkfont.Font(family=UI_FONT, size=9)
+        self.f_norm = tkfont.Font(family=UI_FONT, size=10)
+        self.f_bold = tkfont.Font(family=UI_FONT, size=10, weight="bold")
+        self.f_day = tkfont.Font(family=UI_FONT, size=11)
+        self.f_day_b = tkfont.Font(family=UI_FONT, size=11, weight="bold")
+        self.f_big = tkfont.Font(family=UI_FONT, size=17, weight="bold")
         self._build()
         store.subscribe(self._on_store_changed)
         self._tick()
@@ -121,7 +121,7 @@ class CalendarView(tk.Frame):
         return b
 
     def _build(self):
-        bar = tk.Frame(self, height=50)
+        bar = tk.Frame(self, height=58)
         bar.pack(side="top", fill="x")
         bar.pack_propagate(False)
         self.toolbar = bar
@@ -134,11 +134,11 @@ class CalendarView(tk.Frame):
                   command=lambda: self.shift(1)).pack(side="left", padx=(2, 12), pady=9)
         self.title_lbl = tk.Label(bar, font=(UI_FONT, 14, "bold"), anchor="w")
         self.title_lbl.pack(side="left")
-        self.subtitle_lbl = tk.Label(bar, font=(UI_FONT, 9), anchor="w")
+        self.subtitle_lbl = tk.Label(bar, font=(UI_FONT, 10), anchor="w")
         self.subtitle_lbl.pack(side="left", padx=(10, 0), pady=(5, 0))
 
         self.new_btn = self._btn(bar, text="Evento", icon="plus", kind="accent",
-                                 font=(UI_FONT, 9, "bold"), padx=10, pady=4,
+                                 font=(UI_FONT, 10, "bold"), padx=10, pady=4,
                                  tooltip="Crear un evento en el día mostrado",
                                  command=self.new_event)
         self.new_btn.pack(side="right", padx=(8, 10), pady=9)
@@ -150,7 +150,7 @@ class CalendarView(tk.Frame):
         self.seg = seg
         self.view_buttons = {}
         for key, label in VIEWS:
-            b = self._btn(seg, text=label, padx=11, pady=4, font=(UI_FONT, 9, "bold"),
+            b = self._btn(seg, text=label, padx=11, pady=4, font=(UI_FONT, 10, "bold"),
                           command=lambda k=key: self.set_view(k))
             b.pack(side="left", padx=1)
             self.view_buttons[key] = b
@@ -163,7 +163,7 @@ class CalendarView(tk.Frame):
         self.year_canvas = tk.Canvas(self.stage, highlightthickness=0, bd=0)
         # Dia y semana: cabecera, franja "todo el dia" y rejilla horaria
         self.time_frame = tk.Frame(self.stage)
-        self.head_canvas = tk.Canvas(self.time_frame, height=46, highlightthickness=0, bd=0)
+        self.head_canvas = tk.Canvas(self.time_frame, height=52, highlightthickness=0, bd=0)
         self.allday_canvas = tk.Canvas(self.time_frame, height=28, highlightthickness=0, bd=0)
         self.grid_canvas = tk.Canvas(self.time_frame, highlightthickness=0, bd=0)
         self.grid_bar = ttk.Scrollbar(self.time_frame, orient="vertical",
@@ -222,7 +222,7 @@ class CalendarView(tk.Frame):
 
     def _colors(self):
         p = self.app.palette()
-        dark = self.app.theme == "dark"
+        dark = bool(p.get("dark"))
         return {
             "bg": p["board_bg"],
             "cell": blend(p["board_bg"], "#FFFFFF", 0.72) if not dark else blend(p["board_bg"], "#FFFFFF", 0.05),
@@ -233,6 +233,7 @@ class CalendarView(tk.Frame):
             "text": p["text"],
             "muted": p["muted_text"],
             "accent": p["accent"],
+            "on_accent": p.get("on_accent", "#FFFFFF"),
             "today_bg": blend(p["accent"], blend(p["board_bg"], "#FFFFFF", 0.5 if not dark else 0), 0.9),
         }
 
@@ -476,9 +477,9 @@ class CalendarView(tk.Frame):
                 self._month_cells.append((x0, y0, x0 + cw, y0 + ch, day))
                 num_tags = ("link", f"day:{day.isoformat()}")
                 if day == today:
-                    cv.create_oval(x0 + 4, y0 + 4, x0 + 26, y0 + 26, fill=col["accent"],
+                    cv.create_oval(x0 + 4, y0 + 4, x0 + 28, y0 + 28, fill=col["accent"],
                                    outline="", tags=num_tags)
-                    cv.create_text(x0 + 15, y0 + 15, text=str(day.day), fill="#FFFFFF",
+                    cv.create_text(x0 + 16, y0 + 16, text=str(day.day), fill=col["on_accent"],
                                    font=self.f_day_b, tags=num_tags)
                 else:
                     fg = col["text"] if day.month == self.cursor.month else col["muted"]
@@ -643,20 +644,20 @@ class CalendarView(tk.Frame):
         # Cabecera
         hc = self.head_canvas
         hc.delete("all")
-        hc.configure(height=48)
+        hc.configure(height=56)
         for i, day in enumerate(days):
             x0 = GUTTER + i * cw
             tags = ("link", f"day:{day.isoformat()}")
             is_today = day == today
-            hc.create_text(x0 + cw / 2, 13, text=WEEKDAYS_SHORT[day.weekday()].capitalize(),
+            hc.create_text(x0 + cw / 2, 14, text=WEEKDAYS_SHORT[day.weekday()].capitalize(),
                            fill=col["accent"] if is_today else col["muted"], font=self.f_small,
                            tags=tags)
             if is_today:
-                hc.create_oval(x0 + cw / 2 - 15, 20, x0 + cw / 2 + 15, 46, fill=col["accent"],
+                hc.create_oval(x0 + cw / 2 - 16, 22, x0 + cw / 2 + 16, 52, fill=col["accent"],
                                outline="", tags=tags)
-            hc.create_text(x0 + cw / 2, 33, text=str(day.day), font=self.f_day_b,
-                           fill="#FFFFFF" if is_today else col["text"], tags=tags)
-        hc.create_line(0, 47, W, 47, fill=col["line"])
+            hc.create_text(x0 + cw / 2, 37, text=str(day.day), font=self.f_day_b,
+                           fill=col["on_accent"] if is_today else col["text"], tags=tags)
+        hc.create_line(0, 55, W, 55, fill=col["line"])
         hc.tag_bind("link", "<Button-1>", self._on_day_link)
 
         # Franja "todo el dia"

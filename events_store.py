@@ -38,8 +38,8 @@ CLOSED_STATUSES = ("Hecho", "Cancelado")
 BUILTIN_COLUMNS = (
     {"key": "name", "label": "Nombre", "visible": True, "width": 240},
     {"key": "type", "label": "Tipo", "visible": True, "width": 170},
-    {"key": "start", "label": "Inicio", "visible": True, "width": 150},
-    {"key": "end", "label": "Fin", "visible": True, "width": 150},
+    {"key": "start", "label": "Inicio", "visible": True, "width": 175},
+    {"key": "end", "label": "Fin", "visible": True, "width": 175},
     {"key": "priority", "label": "Prioridad", "visible": True, "width": 95},
     {"key": "status", "label": "Estado", "visible": True, "width": 95},
     {"key": "notes", "label": "Notas", "visible": False, "width": 220},

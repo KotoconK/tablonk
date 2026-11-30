@@ -47,7 +47,7 @@ class EventDetail(tk.Frame):
         self.event_id = None
         self._tinted = []
 
-        self.empty = tk.Label(self, font=(UI_FONT, 10), justify="center")
+        self.empty = tk.Label(self, font=(UI_FONT, 11), justify="center")
         self.content = tk.Frame(self)
 
         # Cabecera con el color del tipo
@@ -56,7 +56,7 @@ class EventDetail(tk.Frame):
         self.actions = tk.Frame(self.header)
         self.actions.pack(side="right", anchor="n", padx=(8, 14), pady=12)
         self.edit_btn = FlatButton(self.actions, app, text="Editar", icon="edit", kind="accent",
-                                   padx=10, pady=4, font=(UI_FONT, 9, "bold"),
+                                   padx=10, pady=4, font=(UI_FONT, 10, "bold"),
                                    tooltip="Abrir la ficha de edición (F2)",
                                    command=lambda: self.event_id and self.on_edit(self.event_id))
         self.edit_btn.pack(side="right", padx=(4, 0))
@@ -70,7 +70,7 @@ class EventDetail(tk.Frame):
         titles = tk.Frame(self.header)
         titles.pack(side="left", fill="x", expand=True, padx=(18, 0), pady=(10, 12))
         self.titles = titles
-        self.type_lbl = tk.Label(titles, font=(UI_FONT, 9, "bold"), anchor="w")
+        self.type_lbl = tk.Label(titles, font=(UI_FONT, 10, "bold"), anchor="w")
         self.type_lbl.pack(fill="x")
         self.name_lbl = tk.Label(titles, font=(UI_FONT, 15, "bold"), anchor="w", justify="left")
         self.name_lbl.pack(fill="x")
@@ -86,7 +86,7 @@ class EventDetail(tk.Frame):
         self.notes_wrap = tk.Frame(self.content)
         self.notes_wrap.pack(fill="both", expand=True, padx=18, pady=(4, 8))
         self.notes = RichText(self.notes_wrap, app, editable=False, height=4)
-        self.no_notes = tk.Label(self.notes_wrap, font=(UI_FONT, 9), anchor="w", justify="left")
+        self.no_notes = tk.Label(self.notes_wrap, font=(UI_FONT, 10), anchor="w", justify="left")
         self.update_theme()
         self.show([])
 
@@ -129,7 +129,7 @@ class EventDetail(tk.Frame):
 
     def _render(self, ev):
         p = self.app.palette()
-        dark = self.app.theme == "dark"
+        dark = bool(p.get("dark"))
         color = self.store.type_color(ev["type_id"])
         fg = ink_on(color)
         body = blend(color, p["app_bg"], 0.55 if dark else 0.72)
@@ -162,7 +162,7 @@ class EventDetail(tk.Frame):
             r, c = divmod(n, columns)
             cell = tk.Frame(self.meta, bg=body)
             cell.grid(row=r * 2, column=c, sticky="nw", padx=(0, 28), pady=(0, 6))
-            tk.Label(cell, text=label, bg=body, fg=muted, font=(UI_FONT, 8, "bold"),
+            tk.Label(cell, text=label, bg=body, fg=muted, font=(UI_FONT, 9, "bold"),
                      anchor="w").pack(anchor="w")
             row = tk.Frame(cell, bg=body)
             row.pack(anchor="w")
@@ -170,7 +170,7 @@ class EventDetail(tk.Frame):
                 img = swatch(self, dot, 10, radius=5, border="#00000000")
                 if img:
                     tk.Label(row, image=img, bg=body).pack(side="left", padx=(0, 5))
-            tk.Label(row, text=value, bg=body, fg=body_fg, font=(UI_FONT, 10),
+            tk.Label(row, text=value, bg=body, fg=body_fg, font=(UI_FONT, 11),
                      anchor="w", justify="left", wraplength=420).pack(side="left")
 
         # Notas
@@ -197,7 +197,7 @@ class EventDetail(tk.Frame):
             if img:
                 tk.Label(head, image=img, bg=body).pack(side="left", padx=(0, 4))
             tk.Label(head, text=f"Adjuntos ({len(attachments)})", bg=body, fg=muted,
-                     font=(UI_FONT, 8, "bold")).pack(side="left")
+                     font=(UI_FONT, 9, "bold")).pack(side="left")
             flow = tk.Frame(self.att_frame, bg=body, height=34)
             flow.pack(fill="x")
             chips = [self._chip(flow, att) for att in attachments]
@@ -232,10 +232,10 @@ class EventDetail(tk.Frame):
             lbl.pack(side="left", padx=(6, 4), pady=4)
             widgets.append(lbl)
         name = tk.Label(chip, text=att["name"], bg=p["button_bg"], fg=p["text"],
-                        font=(UI_FONT, 9), cursor="hand2")
+                        font=(UI_FONT, 10), cursor="hand2")
         name.pack(side="left")
         size = tk.Label(chip, text=pf.human_size(att.get("size")), bg=p["button_bg"],
-                        fg=p["muted_text"], font=(UI_FONT, 8), cursor="hand2")
+                        fg=p["muted_text"], font=(UI_FONT, 9), cursor="hand2")
         size.pack(side="left", padx=(6, 8))
         widgets += [name, size]
         for w in widgets:

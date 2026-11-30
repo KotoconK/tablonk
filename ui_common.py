@@ -13,6 +13,7 @@ import datetime as _dt
 import sys
 import tkinter as tk
 from tkinter import colorchooser, filedialog, ttk
+from tkinter import font as tkfont
 
 from icons import get_icon, swatch
 
@@ -144,7 +145,7 @@ class HoverTip:
             pass
         tip.geometry(f"+{x}+{y}")
         tk.Label(tip, text=self.text, bg="#273443", fg="white", padx=8, pady=4,
-                 font=(UI_FONT, 9)).pack()
+                 font=(UI_FONT, 10)).pack()
         self.window = tip
 
     def _hide(self, _event=None):
@@ -165,43 +166,152 @@ class HoverTip:
 # ----------------------------------------------------------------------
 # Botones planos con icono
 # ----------------------------------------------------------------------
-class FlatButton(tk.Button):
-    """Boton plano con icono opcional que sigue el tema de la aplicacion.
+_PILL_CACHE = {}
+_FONT_CACHE = {}
 
-    kind: "default" (fondo de boton), "accent", "ghost" (fondo del
-    contenedor, indicado con bg_key), "danger" o "titlebar".
+
+def _font_for(widget, spec):
+    key = tuple(spec) if isinstance(spec, (tuple, list)) else spec
+    if key not in _FONT_CACHE:
+        _FONT_CACHE[key] = tkfont.Font(widget, font=spec)
+    return _FONT_CACHE[key]
+
+
+def _pill_image(master, w, h, fill, radius=None, outline=None):
+    """Fondo redondeado suavizado (PNG con transparencia) para los botones."""
+    key = (w, h, fill, radius, outline)
+    if key in _PILL_CACHE:
+        return _PILL_CACHE[key]
+    from PIL import Image, ImageDraw, ImageTk
+    k = 4
+    r = (h / 2 if radius is None else radius) * k
+    img = Image.new("RGBA", (w * k, h * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((0, 0, w * k - 1, h * k - 1), radius=r, fill=fill,
+                        outline=outline, width=k if outline else 0)
+    photo = ImageTk.PhotoImage(img.resize((w, h), Image.Resampling.LANCZOS), master=master)
+    _PILL_CACHE[key] = photo
+    return photo
+
+
+def is_dark(app):
+    return bool(app.palette().get("dark"))
+
+
+def on_accent(app):
+    return app.palette().get("on_accent", "#FFFFFF")
+
+
+def icon_fill(app, on_color=None):
+    """Relleno suave de los iconos bicolor segun el tema."""
+    if on_color is not None:
+        r, g, b = _rgb(on_color)
+        return (r, g, b, 70)
+    r, g, b = _rgb(app.palette()["accent"])
+    return (r, g, b, 95 if is_dark(app) else 70)
+
+
+class FlatButton(tk.Canvas):
+    """Boton redondeado (pastilla o circulo) con icono bicolor opcional.
+
+    kind: "default" (fondo de boton), "accent", "ghost" (sin fondo hasta
+    pasar el raton), "danger" o "titlebar". Acepta la mayoria de opciones
+    de tk.Button en configure() para que el codigo existente siga valiendo.
     """
+
+    _BUTTON_ONLY = {"fg", "activebackground", "activeforeground", "disabledforeground",
+                    "relief", "bd", "borderwidth", "compound", "highlightthickness",
+                    "overrelief", "anchor", "justify", "wraplength", "takefocus"}
 
     def __init__(self, parent, app, text="", icon=None, command=None,
                  kind="default", tooltip=None, bg_key="toolbar_bg",
-                 icon_size=16, font=None, padx=8, pady=3, width=None,
-                 icon_color=None, **kw):
+                 icon_size=16, font=None, padx=10, pady=4, width=None,
+                 icon_color=None, duotone=True, radius=None, **kw):
+        super().__init__(parent, highlightthickness=0, bd=0, cursor="hand2",
+                         width=10, height=10)
         self.app = app
         self._kind = kind
         self._icon = icon
+        self._image = None              # imagen propia (configure(image=...))
         self._icon_size = icon_size
         self._icon_color = icon_color
+        self._duotone = duotone
         self._bg_key = bg_key
+        self._outer = None
+        self._text = text or ""
+        self._font = font if isinstance(font, tkfont.Font) else _font_for(
+            self, font or (UI_FONT, 11))
+        self._padx, self._pady = padx, pady
+        self._min_chars = width
+        self._radius = radius
         self._selected = False
         self._enabled = True
         self._command = command
         self._hover = False
-        opts = dict(text=text, bd=0, relief="flat", cursor="hand2",
-                    font=font or (UI_FONT, 9), padx=padx, pady=pady,
-                    command=self._invoke, compound="left", highlightthickness=0)
-        if width is not None:
-            opts["width"] = width
-        opts.update(kw)
-        super().__init__(parent, **opts)
+        self._pressed = False
         self.bind("<Enter>", self._on_enter, add="+")
         self.bind("<Leave>", self._on_leave, add="+")
+        self.bind("<ButtonPress-1>", self._on_press, add="+")
+        self.bind("<ButtonRelease-1>", self._on_release, add="+")
         self.tip = HoverTip(self, tooltip) if tooltip else None
+        rest = {k: v for k, v in kw.items() if k not in self._BUTTON_ONLY}
+        if rest:
+            super().configure(**rest)
         self.restyle()
 
-    def _invoke(self):
-        if self._enabled and self._command is not None:
-            self._command()
+    # ------------------------------------------------- compatibilidad tk
+    def configure(self, cnf=None, **kw):
+        if cnf:
+            kw.update(cnf)
+        redraw = False
+        if "text" in kw:
+            self._text = kw.pop("text") or ""
+            redraw = True
+        if "image" in kw:
+            image = kw.pop("image")
+            self._image = image or None
+            redraw = True
+        if "font" in kw:
+            f = kw.pop("font")
+            self._font = f if isinstance(f, tkfont.Font) else _font_for(self, f)
+            redraw = True
+        if "command" in kw:
+            self._command = kw.pop("command")
+        if "state" in kw:
+            self.set_enabled(kw.pop("state") != "disabled")
+        if "bg" in kw or "background" in kw:
+            self._outer = kw.pop("bg", None) or kw.pop("background", None)
+            redraw = True
+        for key in ("padx", "pady"):
+            if key in kw:
+                setattr(self, "_" + key, int(kw.pop(key)))
+                redraw = True
+        if "width" in kw and not isinstance(kw["width"], str) and kw["width"] < 8:
+            self._min_chars = kw.pop("width")
+            redraw = True
+        for key in list(kw):
+            if key in self._BUTTON_ONLY:
+                kw.pop(key)
+        result = super().configure(**kw) if kw else None
+        if redraw:
+            self.restyle()
+        return result
 
+    config = configure
+
+    def cget(self, key):
+        if key == "text":
+            return self._text
+        if key == "state":
+            return "normal" if self._enabled else "disabled"
+        return super().cget(key)
+
+    def invoke(self):
+        if self._enabled and self._command is not None:
+            return self._command()
+        return None
+
+    # ------------------------------------------------------------ api
     def configure_command(self, command):
         self._command = command
 
@@ -225,58 +335,115 @@ class FlatButton(tk.Button):
 
     def set_enabled(self, enabled):
         self._enabled = bool(enabled)
-        self.configure(cursor="hand2" if enabled else "arrow")
+        super().configure(cursor="hand2" if enabled else "arrow")
         self.restyle()
+
+    # --------------------------------------------------------- dibujo
+    def _outer_bg(self):
+        if self._outer:
+            return self._outer
+        try:
+            return self.master.cget("bg")
+        except tk.TclError:
+            return self.app.palette()[self._bg_key]
 
     def _colors(self):
         p = self.app.palette()
         kind = "accent" if self._selected else self._kind
         if kind == "accent":
-            bg, fg = p["accent"], "#FFFFFF"
-            hover = blend(p["accent"], "#000000", 0.12)
+            bg, fg = p["accent"], p.get("on_accent", "#FFFFFF")
+            hover = blend(p["accent"], "#000000" if not p.get("dark") else "#FFFFFF", 0.12)
         elif kind == "ghost":
-            bg, fg, hover = p[self._bg_key], p["text"], p["button_hover"]
+            bg, fg, hover = None, p["text"], p["button_hover"]
         elif kind == "danger":
             bg, fg = p["button_bg"], p.get("danger", "#c0392b")
-            hover = blend(p["button_bg"], p.get("danger", "#c0392b"), 0.12)
+            hover = blend(p["button_bg"], p.get("danger", "#c0392b"), 0.14)
         elif kind == "titlebar":
-            bg, fg, hover = p["titlebar_bg"], p["text"], p["button_hover"]
+            bg, fg, hover = None, p["text"], p["button_hover"]
         else:
             bg, fg, hover = p["button_bg"], p["text"], p["button_hover"]
         if not self._enabled:
-            fg = p["muted_text"]
-            hover = bg
-        return bg, fg, hover
+            fg, hover = p["muted_text"], bg
+        return bg, fg, hover, kind
 
     def restyle(self):
-        bg, fg, hover = self._colors()
-        current = hover if (self._hover and self._enabled) else bg
-        image = ""
-        if self._icon:
+        if not self.winfo_exists():
+            return
+        bg, fg, hover, kind = self._colors()
+        outer = self._outer_bg()
+        fill = hover if (self._hover and self._enabled) else bg
+        if self._pressed and self._enabled and fill:
+            fill = blend(fill, self.app.palette()["text"], 0.08)
+        icon_img = self._image
+        if self._icon and icon_img is None:
             color = self._icon_color if (self._icon_color and self._enabled
                                          and not self._selected) else fg
-            img = get_icon(self, self._icon, color, self._icon_size)
-            if img is not None:
-                image = img
-        self.configure(bg=current, fg=fg, activebackground=hover,
-                       activeforeground=fg, image=image,
-                       disabledforeground=fg)
-        if image and not self.cget("text"):
-            self.configure(compound="center")
+            duo = None
+            if self._duotone and self._icon_size >= 15 and self._enabled:
+                duo = icon_fill(self.app, fg if kind == "accent" else None)
+            icon_img = get_icon(self, self._icon, color, self._icon_size, fill=duo)
+        text = self._text.strip()
+        tw = self._font.measure(text) if text else 0
+        if self._min_chars:
+            tw = max(tw, self._font.measure("0") * self._min_chars)
+        th = self._font.metrics("linespace")
+        iw = icon_img.width() if icon_img else 0
+        ih = icon_img.height() if icon_img else 0
+        gap = 7 if (iw and text) else 0
+        h = max(th, ih) + 2 * self._pady + 6
+        w = tw + iw + gap + 2 * self._padx + (6 if text else 0)
+        if not text:
+            w = max(w, h)
+            if self._min_chars:
+                w = max(w, tw + 2 * self._padx)
+        w, h = int(round(w)), int(round(h))
+        super().configure(width=w, height=h, bg=outer)
+        self.delete("all")
+        if fill:
+            radius = self._radius
+            self.create_image(0, 0, anchor="nw", image=_pill_image(self, w, h, fill, radius))
+        x = (w - (iw + gap + tw)) / 2
+        if icon_img:
+            self.create_image(x + iw / 2, h / 2, image=icon_img)
+        if text:
+            self.create_text(x + iw + gap, h / 2, text=text, anchor="w", fill=fg, font=self._font)
 
     def _on_enter(self, _e):
         self._hover = True
         self.restyle()
 
     def _on_leave(self, _e):
-        self._hover = False
+        self._hover = self._pressed = False
         self.restyle()
+
+    def _on_press(self, _e):
+        self._pressed = True
+        self.restyle()
+
+    def _on_release(self, e):
+        was = self._pressed
+        self._pressed = False
+        self.restyle()
+        if was and 0 <= e.x < self.winfo_width() and 0 <= e.y < self.winfo_height():
+            self.invoke()
+
+
+def refresh_buttons(widget):
+    """Repinta los FlatButton de 'widget' y sus hijos (tras cambiar fondos)."""
+    try:
+        children = widget.winfo_children()
+    except tk.TclError:
+        return
+    for child in children:
+        if isinstance(child, FlatButton):
+            child.restyle()
+        refresh_buttons(child)
 
 
 def styled_entry(parent, app, width=20, textvariable=None, font=None, **kw):
     p = app.palette()
     entry = tk.Entry(parent, width=width, textvariable=textvariable, relief="flat",
-                     bd=0, highlightthickness=1, font=font or (UI_FONT, 10),
+                     bd=0, highlightthickness=1, font=font or (UI_FONT, 11),
                      bg=p["button_bg"], fg=p["text"], insertbackground=p["text"],
                      highlightbackground=p["border"], highlightcolor=p["accent"],
                      disabledbackground=p["toolbar_bg"], **kw)
@@ -292,8 +459,86 @@ def restyle_entry(entry, app):
 # ----------------------------------------------------------------------
 # Dialogos modales propios
 # ----------------------------------------------------------------------
+GLASS_ALPHA = 0.95      # transparencia de dialogos y ventanas emergentes
+DIM_ALPHA = 0.30        # oscurecido de la ventana principal tras un dialogo
+
+
+def round_corners(win, border=None):
+    """Esquinas redondeadas de Windows 11 (sin efecto en otros sistemas)."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        win.update_idletasks()
+        hwnd = ctypes.windll.user32.GetParent(win.winfo_id()) or win.winfo_id()
+        pref = ctypes.c_int(2)                                   # DWMWCP_ROUND
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(pref), 4)
+        if border:
+            r, g, b = _rgb(border)
+            colorref = ctypes.c_uint(r | (g << 8) | (b << 16))
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 34, ctypes.byref(colorref), 4)
+    except Exception:
+        pass
+
+
+def fade_in(win, target=GLASS_ALPHA, steps=6, delay=16):
+    def step(i):
+        try:
+            win.attributes("-alpha", target * i / steps)
+        except tk.TclError:
+            return
+        if i < steps:
+            win.after(delay, lambda: step(i + 1))
+    try:
+        win.attributes("-alpha", 0.0)
+    except tk.TclError:
+        return
+    step(1)
+
+
+class _Dimmer:
+    """Capa semitransparente sobre la ventana principal mientras hay un dialogo."""
+
+    count = 0
+    window = None
+
+    @classmethod
+    def push(cls, app):
+        cls.count += 1
+        if cls.count > 1 or not app.winfo_ismapped():
+            return
+        try:
+            dim = tk.Toplevel(app)
+            dim.overrideredirect(True)
+            dim.configure(bg="#000000")
+            dim.attributes("-alpha", 0.0)
+            dim.geometry(f"{app.winfo_width()}x{app.winfo_height()}"
+                         f"+{app.winfo_rootx()}+{app.winfo_rooty()}")
+            dim.lift(app)
+            dim.update_idletasks()
+            fade_in(dim, DIM_ALPHA, steps=5)
+            cls.window = dim
+        except tk.TclError:
+            cls.window = None
+
+    @classmethod
+    def pop(cls):
+        cls.count = max(0, cls.count - 1)
+        if cls.count == 0 and cls.window is not None:
+            try:
+                cls.window.destroy()
+            except tk.TclError:
+                pass
+            cls.window = None
+
+
 class Dialog(tk.Toplevel):
-    """Base de los dialogos: modal, tematizado y centrado en pantalla."""
+    """Base de los dialogos: modal, sin barra de titulo (sin X), centrado en
+    pantalla, con algo de transparencia y esquinas redondeadas.
+
+    Se cierra con sus botones (Cancelar / Guardar...) o con Esc. Se puede
+    mover arrastrando cualquier zona vacia.
+    """
 
     def __init__(self, app, title, parent=None, bg=None, resizable=False):
         master = parent if parent is not None else app
@@ -301,23 +546,62 @@ class Dialog(tk.Toplevel):
         self.withdraw()
         self.app = app
         self.result = None
-        self.bg = bg or app.palette()["app_bg"]
+        p = app.palette()
+        self.bg = bg or p["app_bg"]
         self.title(title)
-        self.configure(bg=self.bg)
-        self.resizable(resizable, resizable)
+        self.overrideredirect(True)
+        self.configure(bg=self.bg, highlightthickness=1, highlightbackground=p["border"],
+                       highlightcolor=p["border"])
         try:
             self.transient(master)
         except tk.TclError:
             pass
-        icon = getattr(app, "_icon_path", None)
-        if icon and sys.platform == "win32":
-            try:
-                self.iconbitmap(icon)
-            except tk.TclError:
-                pass
-        self.protocol("WM_DELETE_WINDOW", self.cancel)
+        self._resizable = resizable
+        self._drag = None
         self.bind("<Escape>", lambda e: self.cancel())
+        self.bind("<ButtonPress-1>", self._drag_start, add="+")
+        self.bind("<B1-Motion>", self._drag_move, add="+")
+        self.bind("<ButtonRelease-1>", lambda e: setattr(self, "_drag", None), add="+")
+        if resizable:
+            self.after_idle(self._add_grip)
 
+    # ------------------------------------------------ mover y redimensionar
+    def _drag_start(self, event):
+        if not isinstance(event.widget, (tk.Frame, tk.Label, Dialog)) or \
+                isinstance(event.widget, FlatButton) or event.widget is getattr(self, "_grip", None):
+            self._drag = None
+            return
+        self._drag = (event.x_root - self.winfo_x(), event.y_root - self.winfo_y())
+
+    def _drag_move(self, event):
+        if self._drag is not None:
+            self.geometry(f"+{event.x_root - self._drag[0]}+{event.y_root - self._drag[1]}")
+
+    def _add_grip(self):
+        p = self.app.palette()
+        img = get_icon(self, "grip", p["muted_text"], 14, 2.0)
+        self._grip = tk.Label(self, image=img or "", text="" if img else "+", bg=self.bg,
+                              cursor="size_nw_se" if sys.platform == "win32" else "bottom_right_corner")
+        self._grip.place(relx=1.0, rely=1.0, anchor="se", x=-3, y=-3)
+        start = {}
+
+        def press(e):
+            start.update(x=e.x_root, y=e.y_root, w=self.winfo_width(), h=self.winfo_height())
+
+        def move(e):
+            w = max(self.winfo_reqwidth() // 2, start["w"] + e.x_root - start["x"], 380)
+            h = max(260, start["h"] + e.y_root - start["y"])
+            self.geometry(f"{int(w)}x{int(h)}")
+        self._grip.bind("<ButtonPress-1>", press)
+        self._grip.bind("<B1-Motion>", move)
+
+    def set_background(self, color):
+        self.bg = color
+        self.configure(bg=color)
+        if getattr(self, "_grip", None) is not None:
+            self._grip.configure(bg=color)
+
+    # ------------------------------------------------------------ ciclo
     def cancel(self):
         self.close()
 
@@ -334,6 +618,7 @@ class Dialog(tk.Toplevel):
             previous_grab = self.grab_current()
         except (tk.TclError, KeyError):
             previous_grab = None
+        _Dimmer.push(self.app)
         center_window(self, self.app, width, height)
         self.deiconify()
         self.lift()
@@ -341,6 +626,8 @@ class Dialog(tk.Toplevel):
             self.attributes("-topmost", True)
         except tk.TclError:
             pass
+        round_corners(self, self.app.palette()["border"])
+        fade_in(self)
         self.focus_force()
         if focus is not None:
             focus.focus_set()
@@ -348,7 +635,10 @@ class Dialog(tk.Toplevel):
             self.grab_set()
         except tk.TclError:
             pass
-        self.wait_window()
+        try:
+            self.wait_window()
+        finally:
+            _Dimmer.pop()
         if previous_grab is not None and previous_grab is not self:
             try:
                 if previous_grab.winfo_exists():
@@ -385,13 +675,13 @@ class MessageDialog(Dialog):
                  font=(UI_FONT, 11, "bold"), wraplength=330, anchor="w").pack(anchor="w")
         if detail:
             tk.Label(text, text=detail, bg=self.bg, fg=p["muted_text"], justify="left",
-                     font=(UI_FONT, 9), wraplength=330, anchor="w").pack(anchor="w", pady=(6, 0))
+                     font=(UI_FONT, 10), wraplength=330, anchor="w").pack(anchor="w", pady=(6, 0))
         bar = tk.Frame(self, bg=self.bg)
         bar.pack(fill="x", padx=18, pady=(8, 16))
         self.buttons = []
         for label, value, style in reversed(buttons):
             btn = FlatButton(bar, app, text=label, kind=style, bg_key="app_bg",
-                             padx=16, pady=5, font=(UI_FONT, 9, "bold"),
+                             padx=16, pady=5, font=(UI_FONT, 10, "bold"),
                              command=lambda v=value: self._choose(v))
             btn.pack(side="right", padx=(6, 0))
             self.buttons.append((value, btn))
@@ -429,7 +719,7 @@ def alert(app, title, message, detail="", kind="info", parent=None):
 def ask_string(app, title, prompt, initial="", ok_text="Aceptar", parent=None):
     dlg = Dialog(app, title, parent)
     p = app.palette()
-    tk.Label(dlg, text=prompt, bg=dlg.bg, fg=p["text"], font=(UI_FONT, 10),
+    tk.Label(dlg, text=prompt, bg=dlg.bg, fg=p["text"], font=(UI_FONT, 11),
              anchor="w").pack(fill="x", padx=20, pady=(18, 6))
     var = tk.StringVar(value=initial)
     entry = styled_entry(dlg, app, width=38, textvariable=var)
@@ -442,8 +732,8 @@ def ask_string(app, title, prompt, initial="", ok_text="Aceptar", parent=None):
         dlg.result = var.get().strip()
         dlg.close()
     FlatButton(bar, app, text=ok_text, kind="accent", padx=16, pady=5,
-               font=(UI_FONT, 9, "bold"), command=ok).pack(side="right", padx=(6, 0))
-    FlatButton(bar, app, text="Cancelar", padx=16, pady=5, font=(UI_FONT, 9, "bold"),
+               font=(UI_FONT, 10, "bold"), command=ok).pack(side="right", padx=(6, 0))
+    FlatButton(bar, app, text="Cancelar", padx=16, pady=5, font=(UI_FONT, 10, "bold"),
                command=dlg.cancel).pack(side="right")
     dlg.bind("<Return>", ok)
     return dlg.show(focus=entry)
@@ -537,6 +827,8 @@ class Popup(tk.Toplevel):
     def open(self):
         place_below(self, self.anchor_widget, self.app)
         self.deiconify()
+        round_corners(self, self.app.palette()["border"])
+        fade_in(self, 0.97, steps=4)
         try:
             self.attributes("-topmost", True)
         except tk.TclError:
@@ -635,20 +927,20 @@ class DatePopup(Popup):
         FlatButton(head, app, icon="chevron_right", kind="ghost", bg_key="button_bg",
                    padx=3, command=lambda: self._shift(1)).pack(side="right")
         tk.Label(head, text=f"{MONTHS[self.month - 1].capitalize()} {self.year}",
-                 bg=p["button_bg"], fg=p["text"], font=(UI_FONT, 10, "bold")
+                 bg=p["button_bg"], fg=p["text"], font=(UI_FONT, 11, "bold")
                  ).pack(side="left", expand=True)
         for i, name in enumerate(WEEKDAYS_MIN):
             tk.Label(self.body, text=name, width=3, bg=p["button_bg"], fg=p["muted_text"],
-                     font=(UI_FONT, 8, "bold")).grid(row=1, column=i)
+                     font=(UI_FONT, 9, "bold")).grid(row=1, column=i)
         today = _dt.date.today()
         weeks = _cal.Calendar(0).monthdatescalendar(self.year, self.month)
         for r, week in enumerate(weeks):
             for c, day in enumerate(week):
                 selected = day == self.value
                 bg = p["accent"] if selected else p["button_bg"]
-                fg = "#FFFFFF" if selected else (p["text"] if day.month == self.month
+                fg = p.get("on_accent", "#FFFFFF") if selected else (p["text"] if day.month == self.month
                                                  else p["muted_text"])
-                font = (UI_FONT, 9, "bold" if day == today else "normal")
+                font = (UI_FONT, 10, "bold" if day == today else "normal")
                 lbl = tk.Label(self.body, text=str(day.day), width=3, bg=bg, fg=fg,
                                font=font, cursor="hand2", pady=2)
                 if day == today and not selected:
@@ -847,3 +1139,62 @@ class ScrollFrame(tk.Frame):
 def ask_open_filenames(app, parent=None, **kw):
     with _NativeAnchor(app, parent, 820, 520) as owner:
         return filedialog.askopenfilenames(parent=owner, **kw)
+
+
+def theme_preview(master, palette, w=54, h=34):
+    """Miniatura de un tema: fondo, barra, tarjeta y punto de acento."""
+    key = ("__theme", palette["app_bg"], palette["accent"], w, h)
+    if key in _PILL_CACHE:
+        return _PILL_CACHE[key]
+    from PIL import Image, ImageDraw, ImageTk
+    k = 4
+    img = Image.new("RGBA", (w * k, h * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((0, 0, w * k - 1, h * k - 1), radius=8 * k, fill=palette["app_bg"],
+                        outline=palette["border"], width=k)
+    d.rounded_rectangle((5 * k, 5 * k, (w - 5) * k, 11 * k), radius=3 * k, fill=palette["toolbar_bg"])
+    d.rounded_rectangle((5 * k, 15 * k, 30 * k, (h - 5) * k), radius=4 * k, fill=palette["button_bg"])
+    d.rounded_rectangle((8 * k, 19 * k, 26 * k, 22 * k), radius=1.5 * k, fill=palette["text"])
+    d.rounded_rectangle((8 * k, 25 * k, 20 * k, 27.5 * k), radius=1.2 * k, fill=palette["muted_text"])
+    d.ellipse((35 * k, 16 * k, 47 * k, 28 * k), fill=palette["accent"])
+    photo = ImageTk.PhotoImage(img.resize((w, h), Image.Resampling.LANCZOS), master=master)
+    _PILL_CACHE[key] = photo
+    return photo
+
+
+class ThemePopup(Popup):
+    """Selector de tema con una miniatura de cada uno."""
+
+    def __init__(self, app, anchor_widget):
+        super().__init__(app, anchor_widget)
+        from themes import PALETTES, THEME_ORDER
+        p = app.palette()
+        bg = p["button_bg"]
+        tk.Label(self.inner, text="Tema", bg=bg, fg=p["muted_text"],
+                 font=(UI_FONT, 10, "bold")).pack(anchor="w", padx=14, pady=(10, 4))
+        for key in THEME_ORDER:
+            pal = PALETTES[key]
+            active = key == app.theme
+            row = tk.Frame(self.inner, bg=bg, cursor="hand2")
+            row.pack(fill="x", padx=6, pady=1)
+            widgets = [row]
+            pic = tk.Label(row, image=theme_preview(self, pal), bg=bg, cursor="hand2")
+            pic.pack(side="left", padx=(6, 10), pady=4)
+            name = tk.Label(row, text=pal["label"], bg=bg, fg=p["text"], cursor="hand2",
+                            font=(UI_FONT, 11, "bold" if active else "normal"))
+            name.pack(side="left")
+            widgets += [pic, name]
+            if active:
+                img = get_icon(self, "check", p["accent"], 16)
+                mark = tk.Label(row, image=img or "", bg=bg)
+                mark.pack(side="right", padx=10)
+                widgets.append(mark)
+            for w in widgets:
+                w.bind("<Button-1>", lambda e, k=key: self._pick(k))
+                w.bind("<Enter>", lambda e, ws=widgets: [x.configure(bg=p["button_hover"]) for x in ws])
+                w.bind("<Leave>", lambda e, ws=widgets: [x.configure(bg=bg) for x in ws])
+        tk.Frame(self.inner, bg=bg, height=8).pack()
+
+    def _pick(self, key):
+        self.close()
+        self.app.set_theme(key)

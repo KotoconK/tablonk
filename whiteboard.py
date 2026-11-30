@@ -252,7 +252,7 @@ class HoverTip:
         tip.overrideredirect(True)
         tip.wm_geometry(f"+{root_x}+{root_y}")
         tk.Label(tip, text=self.text, bg="#273443", fg="white", padx=8,
-                 pady=5, font=("Segoe UI", 9), relief="flat").pack()
+                 pady=5, font=("Segoe UI", 10), relief="flat").pack()
         self.window = tip
 
     def _hide(self, event=None):
@@ -358,7 +358,7 @@ class Whiteboard(tk.Frame):
                                   master=self)
 
     def _build_ui(self):
-        self.toolbar_frame = tk.Frame(self, height=45)
+        self.toolbar_frame = tk.Frame(self, height=54)
         self.toolbar_frame.pack(side="top", fill="x")
         self.toolbar_frame.pack_propagate(False)
         self.tool_buttons = {}
@@ -370,45 +370,41 @@ class Whiteboard(tk.Frame):
             ("connect", "Conectar nodos"),
         )
         for name, tooltip in tool_labels:
-            button = tk.Button(self.toolbar_frame, relief="flat", bd=0,
-                               cursor="hand2", width=32, height=32,
-                               command=lambda key=name: self.set_tool(key))
-            button.pack(side="left", padx=(3, 1), pady=5)
+            button = ui.FlatButton(self.toolbar_frame, self.app, padx=5, pady=5, radius=11,
+                                   tooltip=tooltip, command=lambda key=name: self.set_tool(key))
+            button.pack(side="left", padx=(4, 1), pady=7)
             self.tool_buttons[name] = button
-            HoverTip(button, tooltip)
 
-        self.paste_btn = tk.Button(self.toolbar_frame, bd=0, relief="flat", width=32,
-                                   height=32, command=self.paste_image, cursor="hand2")
-        self.paste_btn.pack(side="left", padx=(5, 1), pady=5)
-        HoverTip(self.paste_btn, "Pegar imagen desde el portapapeles (Ctrl+V)")
+        self.paste_btn = ui.FlatButton(self.toolbar_frame, self.app, padx=5, pady=5, radius=11,
+                                       tooltip="Pegar imagen desde el portapapeles (Ctrl+V)",
+                                       command=self.paste_image)
+        self.paste_btn.pack(side="left", padx=(6, 1), pady=7)
 
-        self.properties_toggle = tk.Button(self.toolbar_frame, relief="flat", bd=0,
-                                           cursor="hand2", padx=6, compound="right",
-                                           text="Opciones ",
-                                           font=("Segoe UI", 9),
-                                           command=self.toggle_properties)
-        self.properties_toggle.pack(side="left", padx=(8, 0), pady=6)
+        self.properties_toggle = ui.FlatButton(self.toolbar_frame, self.app, text="Opciones",
+                                               font=("Segoe UI", 10), padx=12, pady=4,
+                                               command=self.toggle_properties)
+        self.properties_toggle.pack(side="left", padx=(10, 0), pady=7)
 
-        self.undo_btn = tk.Button(self.toolbar_frame, text="", bd=0, padx=7, pady=4,
-                                  font=("Segoe UI", 13), relief="flat", command=self.undo)
-        self.redo_btn = tk.Button(self.toolbar_frame, text="", bd=0, padx=7, pady=4,
-                                  font=("Segoe UI", 13), relief="flat", command=self.redo)
+        self.undo_btn = ui.FlatButton(self.toolbar_frame, self.app, icon="undo", padx=6, pady=4,
+                                      command=self.undo)
+        self.redo_btn = ui.FlatButton(self.toolbar_frame, self.app, icon="redo", padx=6, pady=4,
+                                      command=self.redo)
         self.undo_btn.pack(side="left", padx=(9, 0))
         self.redo_btn.pack(side="left")
         HoverTip(self.undo_btn, "Deshacer (Ctrl+Z)")
         HoverTip(self.redo_btn, "Rehacer (Ctrl+Y)")
 
-        self.export_btn = tk.Button(self.toolbar_frame, text=" PNG", bd=0, compound="left",
-                                    padx=8, pady=3, relief="flat", command=self.export_png)
-        self.export_btn.pack(side="right", padx=(0, 8), pady=6)
-        HoverTip(self.export_btn, "Exportar pizarra a PNG")
-        self.zoom_plus = tk.Button(self.toolbar_frame, text="", bd=0, padx=6, pady=4,
-                                   relief="flat", command=lambda: self.change_zoom(1.25))
-        self.zoom_minus = tk.Button(self.toolbar_frame, text="", bd=0, padx=6, pady=4,
-                                    relief="flat", command=lambda: self.change_zoom(0.8))
-        ui.HoverTip(self.zoom_plus, "Acercar (Ctrl+rueda)")
-        ui.HoverTip(self.zoom_minus, "Alejar (Ctrl+rueda)")
-        self.zoom_label = tk.Label(self.toolbar_frame, text="100%", font=("Segoe UI", 9))
+        self.export_btn = ui.FlatButton(self.toolbar_frame, self.app, text="PNG", icon="export",
+                                        padx=12, pady=4, tooltip="Exportar pizarra a PNG",
+                                        command=self.export_png)
+        self.export_btn.pack(side="right", padx=(0, 10), pady=7)
+        self.zoom_plus = ui.FlatButton(self.toolbar_frame, self.app, icon="plus", padx=6, pady=4,
+                                       tooltip="Acercar (Ctrl+rueda)",
+                                       command=lambda: self.change_zoom(1.25))
+        self.zoom_minus = ui.FlatButton(self.toolbar_frame, self.app, icon="minus", padx=6,
+                                        pady=4, tooltip="Alejar (Ctrl+rueda)",
+                                        command=lambda: self.change_zoom(0.8))
+        self.zoom_label = tk.Label(self.toolbar_frame, text="100%", font=("Segoe UI", 10))
         self.zoom_plus.pack(side="right")
         self.zoom_label.pack(side="right", padx=3)
         self.zoom_minus.pack(side="right")
@@ -431,7 +427,7 @@ class Whiteboard(tk.Frame):
         self.hbar.grid(row=1, column=0, sticky="ew")
         self.body_frame.grid_rowconfigure(0, weight=1)
         self.body_frame.grid_columnconfigure(0, weight=1)
-        self.status_lbl = tk.Label(self, anchor="w", font=("Segoe UI", 9),
+        self.status_lbl = tk.Label(self, anchor="w", font=("Segoe UI", 10),
                                     textvariable=self.status_text, padx=9, pady=4)
         self.status_lbl.pack(side="bottom", fill="x")
 
@@ -486,29 +482,17 @@ class Whiteboard(tk.Frame):
         self.properties_content.configure(bg=p["toolbar_bg"])
         self.properties_secondary.configure(bg=p["toolbar_bg"])
         self.status_lbl.configure(bg=p["toolbar_bg"], fg=p["muted_text"])
-        self.canvas.configure(bg="#FCFDFE" if self.app.theme == "light" else "#252B33")
+        self.canvas.configure(bg=self.app.palette().get("canvas_bg", "#FCFDFE"))
         self._icon_images.clear()
         for name, button in self.tool_buttons.items():
             for selected in (False, True):
-                ink = "#FFFFFF" if selected else p["text"]
+                ink = p.get("on_accent", "#FFFFFF") if selected else p["text"]
                 self._icon_images[(name, selected)] = self._make_icon(name, ink)
         self._icon_images[("paste", False)] = self._make_icon("paste", p["text"])
         if self._icon_images[("paste", False)]:
             self.paste_btn.configure(image=self._icon_images[("paste", False)], text="")
         else:
             self.paste_btn.configure(text="Pegar")
-        for btn in (self.paste_btn, self.properties_toggle, self.undo_btn,
-                    self.redo_btn, self.export_btn, self.zoom_minus, self.zoom_plus):
-            btn.configure(fg=p["text"], bg=p["button_bg"], activebackground=p["button_hover"])
-        for btn, name in ((self.undo_btn, "undo"), (self.redo_btn, "redo"),
-                          (self.zoom_minus, "minus"), (self.zoom_plus, "plus"),
-                          (self.export_btn, "export")):
-            img = get_icon(self, name, p["text"], 16)
-            fallback = {"undo": "<", "redo": ">", "minus": "-", "plus": "+", "export": "PNG"}[name]
-            if name == "export":
-                btn.configure(image=img or "", text=" PNG" if img else "PNG")
-            else:
-                btn.configure(image=img or "", text="" if img else fallback)
         self._paint_options_toggle()
         self.zoom_label.configure(fg=p["text"], bg=p["toolbar_bg"])
         self._update_tool_buttons()
@@ -517,11 +501,7 @@ class Whiteboard(tk.Frame):
         self._render()
 
     def _paint_options_toggle(self):
-        p = self.app.palette()
-        icon = "chevron_up" if self._props_open else "chevron_down"
-        img = get_icon(self, icon, p["text"], 14)
-        self.properties_toggle.configure(image=img or "",
-                                         text="Opciones " if img else "Opciones")
+        self.properties_toggle.set_icon("chevron_up" if self._props_open else "chevron_down")
 
     def _update_tool_buttons(self):
         p = self.app.palette()
@@ -529,10 +509,8 @@ class Whiteboard(tk.Frame):
             active = name == self.tool
             image = self._icon_images.get((name, active))
             btn.configure(image=image if image else "",
-                          text="" if image else name[:1].upper(),
-                          bg=p["accent"] if active else p["button_bg"],
-                          fg="#FFFFFF" if active else p["text"],
-                          activebackground=p["accent"] if active else p["button_hover"])
+                          text="" if image else name[:1].upper())
+            btn.set_selected(active)
         self.canvas.configure(cursor={"pen": "pencil", "connect": "crosshair",
                                       "node": "crosshair"}.get(self.tool, "arrow"))
 
@@ -598,7 +576,7 @@ class Whiteboard(tk.Frame):
 
     def _panel_label(self, parent, text, weight="normal"):
         p = self.app.palette()
-        label = tk.Label(parent, text=text, font=("Segoe UI", 9, weight),
+        label = tk.Label(parent, text=text, font=("Segoe UI", 10, weight),
                          bg=p["toolbar_bg"], fg=p["text"])
         label.pack(side="left", padx=(5, 4))
         return label
@@ -607,12 +585,12 @@ class Whiteboard(tk.Frame):
                    icon=None):
         p = self.app.palette()
         kw = dict(text=text, command=callback, bd=0, relief="flat", cursor="hand2",
-                  font=("Segoe UI", 9), padx=7, pady=3,
+                  font=("Segoe UI", 10), padx=7, pady=3,
                   bg=p["accent"] if selected else p["button_bg"],
-                  fg="#FFFFFF" if selected else p["text"],
+                  fg=p.get("on_accent", "#FFFFFF") if selected else p["text"],
                   activebackground=p["button_hover"])
         if icon:
-            img = get_icon(self, icon, "#FFFFFF" if selected else p["text"], 14)
+            img = get_icon(self, icon, p.get("on_accent", "#FFFFFF") if selected else p["text"], 14)
             if img is not None:
                 kw.update(image=img, text="", padx=5, pady=4)
         if width:
@@ -632,7 +610,7 @@ class Whiteboard(tk.Frame):
         btn = tk.Menubutton(parent, text="" if arrow else "v", image=arrow or "",
                             width=34 if arrow else 4, relief="flat", bd=1,
                             bg=current, fg=_ink_on(current), cursor="hand2",
-                            activebackground=current, font=("Segoe UI", 9))
+                            activebackground=current, font=("Segoe UI", 10))
         btn.pack(side="left", padx=(0, 8), ipady=2)
         menu = tk.Menu(btn, tearoff=0)
         choices = BOARD_COLORS if kind == "fill" else INK_COLORS
@@ -1648,7 +1626,7 @@ class Whiteboard(tk.Frame):
     # -------------------------- antialiased drawing -----------------------
     def _draw_grid(self, world_w, world_h):
         z = self.zoom
-        tone = "#E8EBF0" if self.app.theme == "light" else "#363D48"
+        tone = self.app.palette().get("grid", "#E8EBF0")
         for x in range(0, round(world_w)+1, 100):
             self.canvas.create_line(x*z, 0, x*z, world_h*z, fill=tone, tags=("grid",))
         for y in range(0, round(world_h)+1, 100):
@@ -1705,7 +1683,7 @@ class Whiteboard(tk.Frame):
         d = ImageDraw.Draw(im)
         radius = round(min(14*self.zoom, w/5, h/5)*aa)
         d.rounded_rectangle((3*aa, 4*aa, (w+3)*aa, (h+4)*aa),
-                            radius=radius, fill=(0, 0, 0, 45 if self.app.theme == "light" else 88))
+                            radius=radius, fill=(0, 0, 0, 88 if self.app.palette().get("dark") else 45))
         d.rounded_rectangle((0, 0, w*aa-1, h*aa-1), radius=radius,
                             fill=fill, outline="#8794A3", width=max(1, aa))
         picture = ImageTk.PhotoImage(im.resize((w+shadow, h+shadow), Image.Resampling.LANCZOS),

@@ -484,21 +484,42 @@ def names():
     return sorted(_DEFS)
 
 
-def render(name, color, size=18, stroke=1.9):
-    """Devuelve una imagen PIL RGBA del icono (o None sin Pillow)."""
+def _duotone(pen, fill):
+    """Rellena con 'fill' las zonas cerradas del trazo (estilo bicolor)."""
+    alpha = pen.img.getchannel("A")
+    stroke = alpha.point(lambda v: 255 if v > 40 else 0)
+    outside = stroke.copy()
+    ImageDraw.floodfill(outside, (0, 0), 128)
+    interior = outside.point(lambda v: 255 if v == 0 else 0)
+    r, g, b, a = _rgba(fill) if isinstance(fill, str) else fill
+    interior = interior.point(lambda v: round(v * a / 255))
+    base = Image.new("RGBA", pen.img.size, (r, g, b, 0))
+    base.putalpha(interior)
+    base.alpha_composite(pen.img)
+    pen.img = base
+
+
+def render(name, color, size=18, stroke=1.9, fill=None):
+    """Imagen PIL RGBA del icono (o None sin Pillow).
+
+    fill: color de relleno suave para las zonas cerradas ("#rrggbbaa" o
+    tupla RGBA). Da el aspecto bicolor de los iconos de TablonK Advance.
+    """
     if Image is None or name not in _DEFS:
         return None
     pen = _Pen(size, color, stroke)
     _DEFS[name](pen)
+    if fill:
+        _duotone(pen, fill)
     return pen.img.resize((size, size), Image.Resampling.LANCZOS)
 
 
-def get_icon(master, name, color, size=18, stroke=1.9):
+def get_icon(master, name, color, size=18, stroke=1.9, fill=None):
     """PhotoImage cacheado. Devuelve None si no hay Pillow."""
-    key = (name, color, size, stroke)
+    key = (name, color, size, stroke, fill if not isinstance(fill, list) else tuple(fill))
     if key in _CACHE:
         return _CACHE[key]
-    picture = render(name, color, size, stroke)
+    picture = render(name, color, size, stroke, fill)
     if picture is None:
         return None
     photo = ImageTk.PhotoImage(picture, master=master)

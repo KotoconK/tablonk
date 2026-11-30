@@ -39,7 +39,7 @@ class EventEditor(Dialog):
         return widget
 
     def _label(self, parent, text, row, col=0, sticky="w"):
-        lbl = self._tint(tk.Label(parent, text=text, font=(UI_FONT, 9), anchor="w"), "label")
+        lbl = self._tint(tk.Label(parent, text=text, font=(UI_FONT, 10), anchor="w"), "label")
         lbl.grid(row=row, column=col, sticky=sticky, padx=(0, 10), pady=5)
         return lbl
 
@@ -48,7 +48,7 @@ class EventEditor(Dialog):
         # Cabecera con el color pleno del tipo y el nombre del evento.
         self.header = self._tint(tk.Frame(self), "header")
         self.header.pack(fill="x")
-        self.kind_lbl = self._tint(tk.Label(self.header, font=(UI_FONT, 9, "bold"), anchor="w"),
+        self.kind_lbl = self._tint(tk.Label(self.header, font=(UI_FONT, 10, "bold"), anchor="w"),
                                    "header_muted")
         self.kind_lbl.pack(fill="x", padx=20, pady=(16, 2))
         self.name_var = tk.StringVar(value=ev["name"])
@@ -85,7 +85,7 @@ class EventEditor(Dialog):
         self.priority_var = tk.StringVar(value=ev["priority"])
         ttk.Combobox(pr_row, textvariable=self.priority_var, values=PRIORITIES,
                      state="readonly", width=11).pack(side="left")
-        self._tint(tk.Label(pr_row, text="Estado", font=(UI_FONT, 9)), "label").pack(
+        self._tint(tk.Label(pr_row, text="Estado", font=(UI_FONT, 10)), "label").pack(
             side="left", padx=(18, 8))
         self.status_var = tk.StringVar(value=ev["status"])
         ttk.Combobox(pr_row, textvariable=self.status_var, values=STATUSES,
@@ -118,10 +118,10 @@ class EventEditor(Dialog):
         self.all_day_var = tk.BooleanVar(value=ev["all_day"])
         self.pinned_var = tk.BooleanVar(value=ev["pinned"])
         cb1 = tk.Checkbutton(checks, text="Todo el día", variable=self.all_day_var,
-                             font=(UI_FONT, 9), command=self._on_all_day, bd=0,
+                             font=(UI_FONT, 10), command=self._on_all_day, bd=0,
                              highlightthickness=0)
         cb2 = tk.Checkbutton(checks, text="Fijado en la barra lateral", variable=self.pinned_var,
-                             font=(UI_FONT, 9), bd=0, highlightthickness=0)
+                             font=(UI_FONT, 10), bd=0, highlightthickness=0)
         self._tint(cb1, "check")
         self._tint(cb2, "check")
         cb1.pack(side="left")
@@ -168,21 +168,21 @@ class EventEditor(Dialog):
         self._render_attachments()
         r += 1
 
-        self.error_lbl = self._tint(tk.Label(body, text="", font=(UI_FONT, 9), anchor="w"), "error")
+        self.error_lbl = self._tint(tk.Label(body, text="", font=(UI_FONT, 10), anchor="w"), "error")
         self.error_lbl.grid(row=r, column=1, columnspan=3, sticky="w")
 
         footer = self._tint(tk.Frame(self))
         footer.pack(side="bottom", fill="x", padx=16, pady=(4, 16), before=body)
         FlatButton(footer, app, text="Guardar", kind="accent", icon="check", padx=14, pady=5,
-                   font=(UI_FONT, 9, "bold"), command=self._save).pack(side="right", padx=(6, 0))
-        FlatButton(footer, app, text="Cancelar", padx=14, pady=5, font=(UI_FONT, 9, "bold"),
+                   font=(UI_FONT, 10, "bold"), command=self._save).pack(side="right", padx=(6, 0))
+        FlatButton(footer, app, text="Cancelar", padx=14, pady=5, font=(UI_FONT, 10, "bold"),
                    command=self.cancel).pack(side="right")
         if not self.is_new:
             FlatButton(footer, app, text="Eliminar", kind="danger", icon="trash", padx=12,
-                       pady=5, font=(UI_FONT, 9, "bold"),
+                       pady=5, font=(UI_FONT, 10, "bold"),
                        command=self._delete).pack(side="left")
             FlatButton(footer, app, text="Duplicar", icon="duplicate", padx=12, pady=5,
-                       font=(UI_FONT, 9, "bold"), command=self._duplicate
+                       font=(UI_FONT, 10, "bold"), command=self._duplicate
                        ).pack(side="left", padx=(6, 0))
 
         self.bind("<Control-Return>", lambda e: self._save())
@@ -218,7 +218,7 @@ class EventEditor(Dialog):
     def _apply_color(self):
         p = self.app.palette()
         color = self.store.type_color(self.event.get("type_id"))
-        dark = self.app.theme == "dark"
+        dark = bool(p.get("dark"))
         body_bg = blend(color, p["app_bg"], 0.55 if dark else 0.62)
         head_fg = ink_on(color)
         body_fg = ink_on(body_bg)
@@ -287,11 +287,11 @@ class EventEditor(Dialog):
             img = get_icon(self, icon, p["muted_text"], 16)
             tk.Label(row, image=img or "", bg=p["button_bg"]).pack(side="left", padx=(6, 4))
             name = tk.Label(row, text=att["name"], bg=p["button_bg"], fg=p["accent"],
-                            font=(UI_FONT, 9), cursor="hand2", anchor="w")
+                            font=(UI_FONT, 10), cursor="hand2", anchor="w")
             name.pack(side="left")
             name.bind("<Button-1>", lambda e, a=att: self._open_attachment(a))
             tk.Label(row, text=pf.human_size(att.get("size")), bg=p["button_bg"],
-                     fg=p["muted_text"], font=(UI_FONT, 8)).pack(side="left", padx=8)
+                     fg=p["muted_text"], font=(UI_FONT, 9)).pack(side="left", padx=8)
             FlatButton(row, self.app, icon="close", kind="ghost", bg_key="button_bg", padx=3,
                        pady=1, icon_size=12, tooltip="Quitar el adjunto del evento",
                        command=lambda a=att: self._remove_attachment(a)).pack(side="right")
@@ -422,7 +422,7 @@ class TypesEditor(Dialog):
                  font=(UI_FONT, 13, "bold"), anchor="w").pack(fill="x", padx=20, pady=(18, 0))
         tk.Label(self, text="El color de cada tipo se usa como fondo del evento en el "
                             "calendario, la tabla y la ficha de edición.",
-                 bg=self.bg, fg=p["muted_text"], font=(UI_FONT, 9), anchor="w",
+                 bg=self.bg, fg=p["muted_text"], font=(UI_FONT, 10), anchor="w",
                  justify="left", wraplength=420).pack(fill="x", padx=20, pady=(2, 10))
         self.scroll = ScrollFrame(self, app, "app_bg", max_height=330)
         self.scroll.pack(fill="both", expand=True, padx=16)
@@ -431,8 +431,8 @@ class TypesEditor(Dialog):
         footer = tk.Frame(self, bg=self.bg)
         footer.pack(fill="x", padx=16, pady=16)
         FlatButton(footer, app, text="Guardar", kind="accent", icon="check", padx=14, pady=5,
-                   font=(UI_FONT, 9, "bold"), command=self._save).pack(side="right", padx=(6, 0))
-        FlatButton(footer, app, text="Cancelar", padx=14, pady=5, font=(UI_FONT, 9, "bold"),
+                   font=(UI_FONT, 10, "bold"), command=self._save).pack(side="right", padx=(6, 0))
+        FlatButton(footer, app, text="Cancelar", padx=14, pady=5, font=(UI_FONT, 10, "bold"),
                    command=self.cancel).pack(side="right")
         self.bind("<Return>", lambda e: self._save())
         self._rows()
@@ -451,7 +451,7 @@ class TypesEditor(Dialog):
         self.vars = {}
         if not self.work:
             tk.Label(body, text="No hay tipos. Añade uno para clasificar los eventos.",
-                     bg=self.bg, fg=p["muted_text"], font=(UI_FONT, 9)).pack(pady=12)
+                     bg=self.bg, fg=p["muted_text"], font=(UI_FONT, 10)).pack(pady=12)
         for t in self.work:
             row = tk.Frame(body, bg=self.bg)
             row.pack(fill="x", pady=3)
@@ -464,7 +464,7 @@ class TypesEditor(Dialog):
             styled_entry(row, app, width=28, textvariable=var).pack(side="left", ipady=3)
             n = self.store.count_by_type(t["id"])
             tk.Label(row, text=f"{n} evento" + ("" if n == 1 else "s"), bg=self.bg,
-                     fg=p["muted_text"], font=(UI_FONT, 8), width=10, anchor="w"
+                     fg=p["muted_text"], font=(UI_FONT, 9), width=10, anchor="w"
                      ).pack(side="left", padx=8)
             FlatButton(row, app, icon="trash", kind="ghost", bg_key="app_bg", padx=4,
                        tooltip="Eliminar tipo",
@@ -526,7 +526,7 @@ class ColumnsEditor(Dialog):
                  font=(UI_FONT, 13, "bold"), anchor="w").pack(fill="x", padx=20, pady=(18, 0))
         tk.Label(self, text="Muestra, oculta, renombra y ordena las columnas. Las columnas "
                             "nuevas aparecen también como campos en la ficha del evento.",
-                 bg=self.bg, fg=p["muted_text"], font=(UI_FONT, 9), anchor="w",
+                 bg=self.bg, fg=p["muted_text"], font=(UI_FONT, 10), anchor="w",
                  justify="left", wraplength=440).pack(fill="x", padx=20, pady=(2, 10))
         self.scroll = ScrollFrame(self, app, "app_bg", max_height=360)
         self.scroll.pack(fill="both", expand=True, padx=16)
@@ -535,8 +535,8 @@ class ColumnsEditor(Dialog):
         footer = tk.Frame(self, bg=self.bg)
         footer.pack(fill="x", padx=16, pady=16)
         FlatButton(footer, app, text="Guardar", kind="accent", icon="check", padx=14, pady=5,
-                   font=(UI_FONT, 9, "bold"), command=self._save).pack(side="right", padx=(6, 0))
-        FlatButton(footer, app, text="Cancelar", padx=14, pady=5, font=(UI_FONT, 9, "bold"),
+                   font=(UI_FONT, 10, "bold"), command=self._save).pack(side="right", padx=(6, 0))
+        FlatButton(footer, app, text="Cancelar", padx=14, pady=5, font=(UI_FONT, 10, "bold"),
                    command=self.cancel).pack(side="right")
         self._rows()
 
@@ -565,7 +565,7 @@ class ColumnsEditor(Dialog):
             col["_label"] = tk.StringVar(value=col["label"])
             styled_entry(row, app, width=26, textvariable=col["_label"]).pack(side="left", ipady=3)
             tk.Label(row, text="propia" if not col["builtin"] else "", width=7,
-                     bg=self.bg, fg=p["muted_text"], font=(UI_FONT, 8)).pack(side="left")
+                     bg=self.bg, fg=p["muted_text"], font=(UI_FONT, 9)).pack(side="left")
             trash = FlatButton(row, app, icon="trash", kind="ghost", bg_key="app_bg", padx=3,
                                tooltip="Eliminar columna y sus datos",
                                command=lambda c=col: self._remove(c))

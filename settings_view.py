@@ -11,6 +11,7 @@ from tkinter import ttk
 import updater
 from icons import get_icon
 from ui_common import UI_FONT, Dialog, FlatButton, alert, confirm, styled_entry
+from themes import PALETTES, THEME_ORDER
 from version import APP_NAME, APP_VERSION, GITHUB_REPO
 
 SETTINGS_FILE = "tablonk_ajustes.json"
@@ -102,19 +103,18 @@ class SettingsDialog(Dialog):
         tk.Label(head, text=APP_NAME, bg=self.bg, fg=p["text"],
                  font=(UI_FONT, 15, "bold")).pack(side="left")
         tk.Label(head, text=f"versión {APP_VERSION}", bg=self.bg, fg=p["muted_text"],
-                 font=(UI_FONT, 9)).pack(side="left", padx=10, pady=(6, 0))
+                 font=(UI_FONT, 10)).pack(side="left", padx=10, pady=(6, 0))
 
         # Apariencia
         box = self._section("Apariencia", "sun")
         row = tk.Frame(box, bg=self._section_bg)
         row.pack(fill="x", pady=(2, 0))
         tk.Label(row, text="Tema", bg=self._section_bg, fg=p["text"],
-                 font=(UI_FONT, 9), width=12, anchor="w").pack(side="left")
+                 font=(UI_FONT, 10), width=12, anchor="w").pack(side="left")
         self.theme_btns = {}
-        for key, label, icon in (("light", "Claro", "sun"), ("dark", "Oscuro", "moon")):
-            b = FlatButton(row, app, text=label, icon=icon, padx=10, pady=3,
+        for key in THEME_ORDER:
+            b = FlatButton(row, app, text=PALETTES[key]["label"], padx=12, pady=4,
                            command=lambda k=key: self._set_theme(k))
-            b.configure(bg=p["app_bg"])
             b.pack(side="left", padx=(0, 4))
             self.theme_btns[key] = b
         self._sync_theme_buttons()
@@ -124,7 +124,7 @@ class SettingsDialog(Dialog):
         r1 = tk.Frame(box, bg=self._section_bg)
         r1.pack(fill="x", pady=2)
         tk.Label(r1, text="Repositorio", bg=self._section_bg, fg=p["text"],
-                 font=(UI_FONT, 9), width=12, anchor="w").pack(side="left")
+                 font=(UI_FONT, 10), width=12, anchor="w").pack(side="left")
         self.repo_var = tk.StringVar(value=self.settings["update_repo"])
         styled_entry(r1, app, width=30, textvariable=self.repo_var).pack(side="left", ipady=3)
         FlatButton(r1, app, icon="link", padx=4, tooltip="Abrir las releases en el navegador",
@@ -135,33 +135,32 @@ class SettingsDialog(Dialog):
                           ("Incluir versiones preliminares (pre-release)", self.prerelease)):
             tk.Checkbutton(box, text=text, variable=var, bg=self._section_bg, fg=p["text"],
                            activebackground=self._section_bg, activeforeground=p["text"],
-                           selectcolor=p["app_bg"], font=(UI_FONT, 9), bd=0,
+                           selectcolor=p["app_bg"], font=(UI_FONT, 10), bd=0,
                            highlightthickness=0, command=self._store).pack(anchor="w", pady=1)
         r2 = tk.Frame(box, bg=self._section_bg)
         r2.pack(fill="x", pady=(8, 2))
         self.check_btn = FlatButton(r2, app, text="Buscar actualizaciones", icon="refresh",
                                     padx=10, pady=4, command=self.check)
-        self.check_btn.configure(bg=p["app_bg"])
         self.check_btn.pack(side="left")
         self.install_btn = FlatButton(r2, app, text="Descargar e instalar", icon="download",
                                       kind="accent", padx=10, pady=4,
-                                      font=(UI_FONT, 9, "bold"), command=self.install)
+                                      font=(UI_FONT, 10, "bold"), command=self.install)
         self.status_icon = tk.Label(box, bg=self._section_bg)
         self.status = tk.Label(box, text="", bg=self._section_bg, fg=p["muted_text"],
-                               font=(UI_FONT, 9), justify="left", anchor="w", wraplength=430)
+                               font=(UI_FONT, 10), justify="left", anchor="w", wraplength=430)
         self.status.pack(fill="x", pady=(8, 0))
         self.progress = ttk.Progressbar(box, mode="determinate", maximum=100)
         self.notes = tk.Text(box, height=7, width=56, wrap="word", relief="flat", bd=0,
-                             bg=p["app_bg"], fg=p["text"], font=(UI_FONT, 9), padx=8, pady=6,
+                             bg=p["app_bg"], fg=p["text"], font=(UI_FONT, 10), padx=8, pady=6,
                              highlightthickness=0)
         mode = "ejecutable de Windows" if updater.is_frozen() else "código Python"
         tk.Label(box, text=f"Instalación actual: {mode} en {updater.app_dir()}",
-                 bg=self._section_bg, fg=p["muted_text"], font=(UI_FONT, 8), anchor="w",
+                 bg=self._section_bg, fg=p["muted_text"], font=(UI_FONT, 9), anchor="w",
                  justify="left", wraplength=430).pack(fill="x", pady=(6, 0))
 
         footer = tk.Frame(self, bg=self.bg)
         footer.pack(fill="x", padx=18, pady=16)
-        FlatButton(footer, app, text="Cerrar", padx=16, pady=5, font=(UI_FONT, 9, "bold"),
+        FlatButton(footer, app, text="Cerrar", padx=16, pady=5, font=(UI_FONT, 10, "bold"),
                    command=self.cancel).pack(side="right")
         self.protocol("WM_DELETE_WINDOW", self.cancel)
         if auto_check:
@@ -178,16 +177,19 @@ class SettingsDialog(Dialog):
         if img:
             tk.Label(head, image=img, bg=self._section_bg).pack(side="left", padx=(0, 7))
         tk.Label(head, text=title, bg=self._section_bg, fg=p["text"],
-                 font=(UI_FONT, 10, "bold")).pack(side="left")
+                 font=(UI_FONT, 11, "bold")).pack(side="left")
         body = tk.Frame(outer, bg=self._section_bg)
         body.pack(fill="x", padx=14, pady=(0, 14))
         return body
 
     # ----------------------------------------------------------- tema
     def _set_theme(self, theme):
-        if theme != self.app.theme:
-            self.app.toggle_theme()
-        self._sync_theme_buttons()
+        if theme == self.app.theme:
+            return
+        self.app.set_theme(theme)
+        # se reabre para que la propia ventana tome los colores del tema nuevo
+        self.close()
+        self.app.after(60, self.app.open_settings)
 
     def _sync_theme_buttons(self):
         for key, b in self.theme_btns.items():

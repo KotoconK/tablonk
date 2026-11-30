@@ -24,7 +24,7 @@ if not errorlevel 1 (
     set "PY=python"
 )
 
-for %%F in (tablonk.py whiteboard.py calendar_view.py events_view.py event_detail.py event_dialogs.py events_store.py rich_notes.py project_files.py icons.py ui_common.py updater.py settings_view.py version.py tablonk.ico) do (
+for %%F in (tablonk.py whiteboard.py calendar_view.py events_view.py event_detail.py event_dialogs.py events_store.py rich_notes.py project_files.py themes.py icons.py ui_common.py updater.py settings_view.py version.py tablonk.ico) do (
     if not exist "%%F" (
         echo ERROR: falta %%F
         pause

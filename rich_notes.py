@@ -73,7 +73,7 @@ class RichText(tk.Frame):
         inner.pack(fill="both", expand=True, padx=1, pady=1)
         self.text = tk.Text(inner, wrap="word", relief="flat", bd=0, undo=editable,
                             height=height, width=width, padx=10, pady=8,
-                            font=(UI_FONT, 10), highlightthickness=0, spacing1=1, spacing3=2)
+                            font=(UI_FONT, 11), highlightthickness=0, spacing1=1, spacing3=2)
         self.bar = ttk.Scrollbar(inner, orient="vertical", command=self.text.yview)
         self.text.configure(yscrollcommand=self.bar.set)
         self.bar.pack(side="right", fill="y")
@@ -110,7 +110,7 @@ class RichText(tk.Frame):
         self.configure(bg=p["border"])
         self.inner.configure(bg=bg)
         self.text.configure(bg=bg, fg=p["text"], insertbackground=p["text"],
-                            selectbackground=p["accent"], selectforeground="#FFFFFF")
+                            selectbackground=p["accent"], selectforeground=p.get("on_accent", "#FFFFFF"))
         self.text.tag_configure("link", foreground=p["accent"])
 
     def _readonly_key(self, event):
@@ -130,7 +130,7 @@ class RichText(tk.Frame):
     def _style_tag(self, h=0, b=False, i=False, u=False, s=False):
         name = f"st{h}{int(b)}{int(i)}{int(u)}{int(s)}"
         if name not in self._fonts:
-            size = {0: 10, 1: 15, 2: 12}[h]
+            size = {0: 11, 1: 16, 2: 13}[h]
             weight = "bold" if (b or h) else "normal"
             f = tkfont.Font(family=UI_FONT, size=size, weight=weight,
                             slant="italic" if i else "roman",
@@ -559,22 +559,22 @@ class LinkDialog(Dialog):
         row = 0
         if with_text:
             tk.Label(body, text="Texto", bg=self.bg, fg=p["muted_text"],
-                     font=(UI_FONT, 9)).grid(row=row, column=0, sticky="w", padx=(0, 10), pady=4)
+                     font=(UI_FONT, 10)).grid(row=row, column=0, sticky="w", padx=(0, 10), pady=4)
             styled_entry(body, app, width=40, textvariable=self.text_var).grid(
                 row=row, column=1, sticky="ew", ipady=3)
             row += 1
         tk.Label(body, text="Dirección", bg=self.bg, fg=p["muted_text"],
-                 font=(UI_FONT, 9)).grid(row=row, column=0, sticky="w", padx=(0, 10), pady=4)
+                 font=(UI_FONT, 10)).grid(row=row, column=0, sticky="w", padx=(0, 10), pady=4)
         self.target_entry = styled_entry(body, app, width=40, textvariable=self.target_var)
         self.target_entry.grid(row=row, column=1, sticky="ew", ipady=3)
         tk.Label(body, text="Una web (ejemplo.com), un correo o la ruta de un archivo o carpeta.",
-                 bg=self.bg, fg=p["muted_text"], font=(UI_FONT, 8)).grid(
+                 bg=self.bg, fg=p["muted_text"], font=(UI_FONT, 9)).grid(
             row=row + 1, column=1, sticky="w", pady=(2, 0))
         bar = tk.Frame(self, bg=self.bg)
         bar.pack(fill="x", padx=16, pady=14)
         FlatButton(bar, app, text="Aceptar", kind="accent", padx=16, pady=5,
-                   font=(UI_FONT, 9, "bold"), command=self._ok).pack(side="right", padx=(6, 0))
-        FlatButton(bar, app, text="Cancelar", padx=16, pady=5, font=(UI_FONT, 9, "bold"),
+                   font=(UI_FONT, 10, "bold"), command=self._ok).pack(side="right", padx=(6, 0))
+        FlatButton(bar, app, text="Cancelar", padx=16, pady=5, font=(UI_FONT, 10, "bold"),
                    command=self.cancel).pack(side="right")
         self.bind("<Return>", lambda e: self._ok())
         self.after(50, self.target_entry.focus_set)

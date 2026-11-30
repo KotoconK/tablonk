@@ -11,7 +11,7 @@ from events_store import (CLOSED_STATUSES, NO_TYPE_COLOR, PRIORITIES,
 from icons import get_icon, swatch
 from ui_common import UI_FONT, FlatButton, ScrollFrame, blend, confirm, ink_on
 
-SIDEBAR_W = 248
+SIDEBAR_W = 272
 
 
 class EventsView(tk.Frame):
@@ -83,7 +83,7 @@ class EventsView(tk.Frame):
         self.search_icon = tk.Label(self.search_wrap, bd=0)
         self.search_icon.pack(side="left", padx=(7, 2))
         self.search_entry = tk.Entry(self.search_wrap, textvariable=self.query, relief="flat",
-                                     bd=0, font=(UI_FONT, 10), highlightthickness=0)
+                                     bd=0, font=(UI_FONT, 11), highlightthickness=0)
         self.search_entry.pack(side="left", fill="x", expand=True, ipady=5)
         self.clear_btn = self._btn(self.search_wrap, icon="close", kind="ghost",
                                    bg_key="button_bg", padx=3, icon_size=14,
@@ -100,12 +100,12 @@ class EventsView(tk.Frame):
         # ---- zona principal
         self.main = tk.Frame(self)
         self.main.pack(side="left", fill="both", expand=True)
-        bar = tk.Frame(self.main, height=46)
+        bar = tk.Frame(self.main, height=56)
         bar.pack(side="top", fill="x")
         bar.pack_propagate(False)
         self.toolbar = bar
         self.new_btn = self._btn(bar, text="Nuevo evento", icon="plus", kind="accent",
-                                 font=(UI_FONT, 9, "bold"), padx=10, pady=4,
+                                 font=(UI_FONT, 10, "bold"), padx=10, pady=4,
                                  tooltip="Crear un evento (Ctrl+N)", command=self.new_event)
         self.new_btn.pack(side="left", padx=(10, 6), pady=8)
         self.edit_btn = self._btn(bar, text="Editar", icon="edit", padx=8, pady=4,
@@ -130,7 +130,7 @@ class EventsView(tk.Frame):
                                    tooltip="Crear tipos y asignarles color",
                                    command=self.edit_types)
         self.types_btn.pack(side="right", padx=2, pady=8)
-        self.count_lbl = tk.Label(bar, font=(UI_FONT, 9))
+        self.count_lbl = tk.Label(bar, font=(UI_FONT, 10))
         self.count_lbl.pack(side="right", padx=12)
 
         # Zona derecha dividida en horizontal: lista arriba, detalle abajo.
@@ -157,7 +157,7 @@ class EventsView(tk.Frame):
         hs.grid(row=1, column=0, sticky="ew")
         table.grid_rowconfigure(0, weight=1)
         table.grid_columnconfigure(0, weight=1)
-        self.empty_lbl = tk.Label(table, font=(UI_FONT, 10), justify="center")
+        self.empty_lbl = tk.Label(table, font=(UI_FONT, 11), justify="center")
 
         # Clic (o doble clic) solo muestra el evento abajo; editar es con Editar o F2.
         self.tree.bind("<F2>", lambda e: self.edit_selected())
@@ -219,13 +219,13 @@ class EventsView(tk.Frame):
             b.restyle()
         style = ttk.Style(self)
         style.configure("Events.Treeview", background=p["board_bg"], fieldbackground=p["board_bg"],
-                        foreground=p["text"], rowheight=28, borderwidth=0,
-                        font=(UI_FONT, 10))
+                        foreground=p["text"], rowheight=34, borderwidth=0,
+                        font=(UI_FONT, 11))
         style.map("Events.Treeview",
                   background=[("selected", p["accent"])],
-                  foreground=[("selected", "#FFFFFF")])
+                  foreground=[("selected", p.get("on_accent", "#FFFFFF"))])
         style.configure("Events.Treeview.Heading", background=p["toolbar_bg"],
-                        foreground=p["text"], relief="flat", font=(UI_FONT, 9, "bold"),
+                        foreground=p["text"], relief="flat", font=(UI_FONT, 10, "bold"),
                         borderwidth=1, padding=(6, 5))
         style.map("Events.Treeview.Heading", background=[("active", p["button_hover"])])
         style.layout("Events.Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
@@ -267,7 +267,7 @@ class EventsView(tk.Frame):
             if img:
                 tk.Label(head, image=img, bg=p["toolbar_bg"]).pack(side="left", padx=(0, 5))
         tk.Label(head, text=title, bg=p["toolbar_bg"], fg=p["muted_text"],
-                 font=(UI_FONT, 9, "bold")).pack(side="left")
+                 font=(UI_FONT, 10, "bold")).pack(side="left")
         if action:
             FlatButton(head, self.app, icon=action[0], kind="ghost", bg_key="toolbar_bg",
                        padx=2, pady=0, icon_size=14, tooltip=action_tip,
@@ -283,12 +283,12 @@ class EventsView(tk.Frame):
             else swatch(self, blend(color, bg, 0.55), 18)
         icon = tk.Label(row, image=img, bg=bg)
         icon.pack(side="left", padx=(4, 8), pady=3)
-        text = tk.Label(row, text=label, bg=bg, anchor="w", font=(UI_FONT, 9),
+        text = tk.Label(row, text=label, bg=bg, anchor="w", font=(UI_FONT, 10),
                         fg=p["text"] if active else p["muted_text"])
         text.pack(side="left", fill="x", expand=True)
         widgets = [row, icon, text]
         if count is not None:
-            c = tk.Label(row, text=str(count), bg=bg, fg=p["muted_text"], font=(UI_FONT, 8))
+            c = tk.Label(row, text=str(count), bg=bg, fg=p["muted_text"], font=(UI_FONT, 9))
             c.pack(side="right", padx=6)
             widgets.append(c)
         for w in widgets:
@@ -318,9 +318,9 @@ class EventsView(tk.Frame):
         links = tk.Frame(body, bg=p["toolbar_bg"])
         links.pack(fill="x", padx=10, pady=(2, 0))
         FlatButton(links, self.app, text="Quitar filtros", kind="ghost", bg_key="toolbar_bg",
-                   padx=4, pady=0, font=(UI_FONT, 8), command=self._all_types).pack(side="left")
+                   padx=4, pady=0, font=(UI_FONT, 9), command=self._all_types).pack(side="left")
         tk.Label(links, text="Clic derecho: solo ese tipo", bg=p["toolbar_bg"],
-                 fg=p["muted_text"], font=(UI_FONT, 8)).pack(side="right", padx=2)
+                 fg=p["muted_text"], font=(UI_FONT, 9)).pack(side="right", padx=2)
 
         # Prioridad
         self._section(body, "Prioridad", icon="filter")
@@ -333,7 +333,7 @@ class EventsView(tk.Frame):
         tk.Checkbutton(closed, text="Mostrar hechos y cancelados", variable=self.show_closed,
                        command=self._filters_changed, bg=p["toolbar_bg"], fg=p["text"],
                        activebackground=p["toolbar_bg"], activeforeground=p["text"],
-                       selectcolor=p["button_bg"], font=(UI_FONT, 9), bd=0,
+                       selectcolor=p["button_bg"], font=(UI_FONT, 10), bd=0,
                        highlightthickness=0).pack(anchor="w")
 
         # Fijados
@@ -341,7 +341,7 @@ class EventsView(tk.Frame):
         pinned = self.store.pinned()
         if not pinned:
             tk.Label(body, text="Fija un evento para tenerlo siempre a mano.",
-                     bg=p["toolbar_bg"], fg=p["muted_text"], font=(UI_FONT, 8),
+                     bg=p["toolbar_bg"], fg=p["muted_text"], font=(UI_FONT, 9),
                      wraplength=SIDEBAR_W - 40, justify="left", anchor="w"
                      ).pack(fill="x", padx=14)
         for event in pinned:
@@ -356,7 +356,7 @@ class EventsView(tk.Frame):
         card.pack(fill="x", padx=12, pady=3)
         fg = ink_on(color)
         name = tk.Label(card, text=event["name"], bg=color, fg=fg, anchor="w",
-                        font=(UI_FONT, 9, "bold"), justify="left",
+                        font=(UI_FONT, 10, "bold"), justify="left",
                         wraplength=SIDEBAR_W - 60)
         name.pack(fill="x", padx=(9, 6), pady=(5, 0))
         day = parse_iso(event["start"])
@@ -364,7 +364,7 @@ class EventsView(tk.Frame):
         if event["start_time"] and not event["all_day"]:
             when += "  " + event["start_time"]
         info = tk.Label(card, text=f"{when}   {event['priority']}", bg=color,
-                        fg=blend(fg, color, 0.3), anchor="w", font=(UI_FONT, 8))
+                        fg=blend(fg, color, 0.3), anchor="w", font=(UI_FONT, 9))
         info.pack(fill="x", padx=(9, 6), pady=(0, 5))
         for w in (card, name, info):
             w.bind("<Button-1>", lambda e, i=event["id"]: self.reveal(i))
