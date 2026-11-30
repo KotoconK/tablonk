@@ -459,7 +459,7 @@ def restyle_entry(entry, app):
 # ----------------------------------------------------------------------
 # Dialogos modales propios
 # ----------------------------------------------------------------------
-GLASS_ALPHA = 0.95      # transparencia de dialogos y ventanas emergentes
+GLASS_ALPHA = 0.90      # transparencia de dialogos y ventanas emergentes
 DIM_ALPHA = 0.30        # oscurecido de la ventana principal tras un dialogo
 
 

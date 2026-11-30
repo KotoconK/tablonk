@@ -100,9 +100,8 @@ class EventsView(tk.Frame):
         # ---- zona principal
         self.main = tk.Frame(self)
         self.main.pack(side="left", fill="both", expand=True)
-        bar = tk.Frame(self.main, height=56)
+        bar = tk.Frame(self.main)
         bar.pack(side="top", fill="x")
-        bar.pack_propagate(False)
         self.toolbar = bar
         self.new_btn = self._btn(bar, text="Nuevo evento", icon="plus", kind="accent",
                                  font=(UI_FONT, 10, "bold"), padx=10, pady=4,

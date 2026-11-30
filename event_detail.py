@@ -10,7 +10,8 @@ import project_files as pf
 from events_store import PRIORITY_COLORS, parse_iso
 from icons import get_icon, swatch
 from rich_notes import RichText
-from ui_common import MONTHS, UI_FONT, WEEKDAYS, FlatButton, alert, blend, ink_on
+from ui_common import (MONTHS, UI_FONT, WEEKDAYS, FlatButton, alert, blend, ink_on,
+                       refresh_buttons)
 
 
 def describe_when(event):
@@ -141,6 +142,7 @@ class EventDetail(tk.Frame):
                                 text=self.store.type_name(ev["type_id"]))
         self.name_lbl.configure(bg=color, fg=fg, text=ev["name"])
         self.pin_btn.set_icon("pin_filled" if ev["pinned"] else "pin")
+        refresh_buttons(self.header)
         self.pin_btn.set_tooltip("Desfijar" if ev["pinned"] else "Fijar en la barra lateral")
         for w in (self.content, self.meta, self.notes_wrap, self.att_frame):
             w.configure(bg=body)

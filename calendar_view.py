@@ -121,9 +121,8 @@ class CalendarView(tk.Frame):
         return b
 
     def _build(self):
-        bar = tk.Frame(self, height=58)
+        bar = tk.Frame(self)
         bar.pack(side="top", fill="x")
-        bar.pack_propagate(False)
         self.toolbar = bar
         self._btn(bar, icon="chevron_left", padx=5, pady=4, tooltip="Anterior",
                   command=lambda: self.shift(-1)).pack(side="left", padx=(10, 2), pady=9)

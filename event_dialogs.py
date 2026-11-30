@@ -12,7 +12,7 @@ import project_files as pf
 from rich_notes import RichText, RichToolbar
 from ui_common import (TYPE_COLORS, UI_FONT, ColorPopup, DateField, Dialog,
                        FlatButton, ScrollFrame, TimeField, alert, ask_open_filenames,
-                       blend, confirm, ink_on, styled_entry)
+                       blend, confirm, ink_on, refresh_buttons, styled_entry)
 
 NO_TYPE_LABEL = "Sin tipo"
 
@@ -56,6 +56,11 @@ class EventEditor(Dialog):
                                    font=(UI_FONT, 16, "bold"), highlightthickness=0)
         self._tint(self.name_entry, "header_entry")
         self.name_entry.pack(fill="x", padx=20, pady=(0, 6), ipady=4)
+        self._placeholder = False
+        self._head_fg, self._head_color = "#1d232b", "#ffffff"
+        self.name_entry.bind("<Button-1>", self._clear_placeholder, add="+")
+        self.name_entry.bind("<KeyPress>", self._clear_placeholder, add="+")
+        self.name_entry.bind("<FocusOut>", self._restore_placeholder, add="+")
         self.name_line = self._tint(tk.Frame(self.header, height=2), "header_line")
         self.name_line.pack(fill="x", padx=20, pady=(0, 14))
 
@@ -186,6 +191,8 @@ class EventEditor(Dialog):
                        ).pack(side="left", padx=(6, 0))
 
         self.bind("<Control-Return>", lambda e: self._save())
+        if not self.event["name"]:
+            self.after_idle(self._show_placeholder)
         self.bind("<Control-s>", lambda e: (self._save(), "break")[1])
         self._on_all_day()
 
@@ -219,12 +226,12 @@ class EventEditor(Dialog):
         p = self.app.palette()
         color = self.store.type_color(self.event.get("type_id"))
         dark = bool(p.get("dark"))
-        body_bg = blend(color, p["app_bg"], 0.55 if dark else 0.62)
+        body_bg = p["app_bg"]                      # el cuerpo sigue el tema
         head_fg = ink_on(color)
-        body_fg = ink_on(body_bg)
-        muted = blend(body_fg, body_bg, 0.35)
-        self.configure(bg=body_bg)
-        self.bg = body_bg
+        body_fg = p["text"]
+        muted = p["muted_text"]
+        _ = dark
+        self.set_background(body_bg)
         for widget, role in self._tinted:
             try:
                 if role == "header":
@@ -233,7 +240,8 @@ class EventEditor(Dialog):
                     widget.configure(bg=color, fg=blend(head_fg, color, 0.3),
                                      text=self.store.type_name(self.event.get("type_id")))
                 elif role == "header_entry":
-                    widget.configure(bg=color, fg=head_fg, insertbackground=head_fg)
+                    widget.configure(bg=color, insertbackground=head_fg,
+                                     fg=blend(head_fg, color, 0.45) if self._placeholder else head_fg)
                 elif role == "header_line":
                     widget.configure(bg=blend(head_fg, color, 0.55))
                 elif role == "label":
@@ -249,6 +257,33 @@ class EventEditor(Dialog):
                     widget.configure(bg=body_bg)
             except tk.TclError:
                 pass
+        self._head_fg = head_fg
+        self._head_color = color
+        refresh_buttons(self)
+
+    # ------------------------------------------------- texto provisional
+    PLACEHOLDER = "Nuevo evento"
+
+    def _show_placeholder(self):
+        self._placeholder = True
+        self.name_var.set(self.PLACEHOLDER)
+        self.name_entry.configure(fg=blend(self._head_fg, self._head_color, 0.45))
+        self.name_entry.icursor(0)
+
+    def _clear_placeholder(self, event=None):
+        if not self._placeholder:
+            return None
+        if event is not None and event.type == tk.EventType.KeyPress and \
+                (not event.char or event.keysym in ("Tab", "Return", "Escape", "ISO_Left_Tab")):
+            return None
+        self._placeholder = False
+        self.name_var.set("")
+        self.name_entry.configure(fg=self._head_fg)
+        return None
+
+    def _restore_placeholder(self, _event=None):
+        if not self.name_var.get().strip():
+            self._show_placeholder()
 
     # ------------------------------------------------------ adjuntos
     def _attach(self):
@@ -332,7 +367,7 @@ class EventEditor(Dialog):
 
     # ---------------------------------------------------- acciones
     def _collect(self):
-        name = self.name_var.get().strip()
+        name = "" if self._placeholder else self.name_var.get().strip()
         if not name:
             return None, "Escribe un nombre para el evento."
         start, end = self.start_field.get(), self.end_field.get()

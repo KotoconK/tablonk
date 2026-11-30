@@ -756,9 +756,8 @@ class StickyBoardApp(tk.Tk):
     def _build_tabs(self):
         """Pestañas de trabajo y selector UNICO de proyecto, siempre visible."""
         p = self.palette()
-        strip = tk.Frame(self, height=50, bg=p["toolbar_bg"])
+        strip = tk.Frame(self, bg=p["toolbar_bg"])
         strip.pack(side="top", fill="x")
-        strip.pack_propagate(False)
         self.tabs_frame = strip
         self.tab_buttons = {}
         for i, (key, label, icon) in enumerate(self.TABS):
@@ -875,9 +874,8 @@ class StickyBoardApp(tk.Tk):
 
     def _build_toolbar(self):
         p = self.palette()
-        bar = tk.Frame(self.notes_page, height=TOOLBAR_H, bg=p["toolbar_bg"])
+        bar = tk.Frame(self.notes_page, bg=p["toolbar_bg"])
         bar.pack(side="top", fill="x")
-        bar.pack_propagate(False)
         self.toolbar_frame = bar
         self.toolbar_theme_widgets = []
         self.toolbar_separators = []

@@ -354,13 +354,12 @@ class Whiteboard(tk.Frame):
             box((2.5, 2, 13, 18), 2, fill="#FFFFFF")
             line([(6, 8), (10, 8)], 1.7)
             line([(6, 12), (10, 12)], 1.7)
-        return ImageTk.PhotoImage(picture.resize((26, 26), Image.Resampling.LANCZOS),
+        return ImageTk.PhotoImage(picture.resize((20, 20), Image.Resampling.LANCZOS),
                                   master=self)
 
     def _build_ui(self):
-        self.toolbar_frame = tk.Frame(self, height=54)
+        self.toolbar_frame = tk.Frame(self)
         self.toolbar_frame.pack(side="top", fill="x")
-        self.toolbar_frame.pack_propagate(False)
         self.tool_buttons = {}
         tool_labels = (
             ("select", "Seleccionar (arrastrar un rect\u00e1ngulo para selecci\u00f3n m\u00faltiple)"),
@@ -370,15 +369,15 @@ class Whiteboard(tk.Frame):
             ("connect", "Conectar nodos"),
         )
         for name, tooltip in tool_labels:
-            button = ui.FlatButton(self.toolbar_frame, self.app, padx=5, pady=5, radius=11,
+            button = ui.FlatButton(self.toolbar_frame, self.app, padx=4, pady=4, radius=9,
                                    tooltip=tooltip, command=lambda key=name: self.set_tool(key))
-            button.pack(side="left", padx=(4, 1), pady=7)
+            button.pack(side="left", padx=(4, 0), pady=8)
             self.tool_buttons[name] = button
 
-        self.paste_btn = ui.FlatButton(self.toolbar_frame, self.app, padx=5, pady=5, radius=11,
+        self.paste_btn = ui.FlatButton(self.toolbar_frame, self.app, padx=4, pady=4, radius=9,
                                        tooltip="Pegar imagen desde el portapapeles (Ctrl+V)",
                                        command=self.paste_image)
-        self.paste_btn.pack(side="left", padx=(6, 1), pady=7)
+        self.paste_btn.pack(side="left", padx=(6, 0), pady=8)
 
         self.properties_toggle = ui.FlatButton(self.toolbar_frame, self.app, text="Opciones",
                                                font=("Segoe UI", 10), padx=12, pady=4,
@@ -405,6 +404,8 @@ class Whiteboard(tk.Frame):
                                         pady=4, tooltip="Alejar (Ctrl+rueda)",
                                         command=lambda: self.change_zoom(0.8))
         self.zoom_label = tk.Label(self.toolbar_frame, text="100%", font=("Segoe UI", 10))
+        self.zoom_sep = tk.Frame(self.toolbar_frame, width=1)
+        self.zoom_sep.pack(side="right", fill="y", pady=12, padx=12)
         self.zoom_plus.pack(side="right")
         self.zoom_label.pack(side="right", padx=3)
         self.zoom_minus.pack(side="right")
@@ -494,6 +495,7 @@ class Whiteboard(tk.Frame):
         else:
             self.paste_btn.configure(text="Pegar")
         self._paint_options_toggle()
+        self.zoom_sep.configure(bg=p["border"])
         self.zoom_label.configure(fg=p["text"], bg=p["toolbar_bg"])
         self._update_tool_buttons()
         self._refresh_properties()

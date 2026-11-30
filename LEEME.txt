@@ -1,5 +1,16 @@
-TablonK Advance v4.2.0
+TablonK Advance v4.2.1
 ======================
+
+NOVEDADES DE LA 4.2.1
+- Las barras de botones (pestañas, Notas, Pizarra, Calendario y Eventos)
+  se ajustan a su contenido: ya no se cortan con el escalado de pantalla
+  de Windows (125 %, 150 %...).
+- Herramientas de la pizarra más pequeñas y una separación entre el zoom
+  y el botón PNG.
+- Ventanas emergentes algo más transparentes.
+- Ficha del evento: el color del tipo solo tiñe la cabecera; el resto usa
+  el tema. La cabecera muestra "Nuevo evento" como texto provisional, que
+  se borra al pulsar o al empezar a escribir.
 
 NOVEDADES DE LA 4.2 (rediseño)
 - Cuatro temas: Claro, Terracota, Crepúsculo (intermedio) y Oscuro, con
@@ -98,7 +109,7 @@ PUBLICAR UNA VERSION EN GITHUB (KotoconK/tablonk)
    con TablonKAdvance.exe y TablonKAdvance-src.zip. Tarda unos minutos.
 5. Las copias instaladas veran "v4.0.1" en Configuracion > Actualizaciones
    y podran descargarla e instalarla.
-Para publicar esta version usa la etiqueta v4.2.0 (la version actual).
+Para publicar esta version usa la etiqueta v4.2.1 (la version actual).
 Si el repositorio es privado, la app no podra consultar las releases:
 debe ser publico.
 
